@@ -136,6 +136,33 @@ select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(
 .monogram{border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 10px var(--mono);color:#06110e;flex:none}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 13px var(--sans);color:#fff;flex:none;letter-spacing:.5px}
 .avatar.sm{width:26px;height:26px;font-size:10px}
+.icp{display:inline-block;font:600 9px var(--mono);letter-spacing:.6px;color:var(--teal);border:1px solid var(--line2);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px;cursor:help}
+.icptoggle{display:flex;align-items:center;gap:6px;color:var(--mut);font:500 12px var(--sans);cursor:pointer;user-select:none}
+.icptoggle input{accent-color:var(--teal)}
+.wsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.wscard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;transition:border-color .25s,transform .25s}
+.wscard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.wscard h4{margin:0 0 6px;font-family:var(--serif);font-weight:500;font-size:15px}
+.wscard p{margin:0 0 10px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.pill{display:inline-block;font:600 9px var(--mono);letter-spacing:.7px;text-transform:uppercase;border-radius:4px;padding:2px 7px}
+.pill.live{color:var(--teal);border:1px solid var(--line2)}
+.pill.ph{color:var(--amber);border:1px solid rgba(224,180,92,.35)}
+.newsitem{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:10px;color:var(--cream);transition:border-color .2s,transform .2s}
+.newsitem:hover{border-color:var(--line2);transform:translateX(3px)}
+.newsitem .nt{font-size:13.5px;line-height:1.45}
+.newsitem .nm{color:var(--dim);font:11px var(--mono);margin-top:5px}
+.dsec{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.dsec h4{margin:0 0 8px;font:600 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--teal-soft)}
+.dstat{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;color:var(--mut)}
+.dstat b{color:var(--cream);font-weight:500}
+.focustag{display:inline-block;background:rgba(47,212,180,.1);border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin:2px 3px 2px 0;font:11px var(--sans);color:var(--teal-soft)}
+.limq{font-size:12px;color:var(--mut);border-left:2px solid var(--rose);padding:4px 0 4px 10px;margin:6px 0;font-style:italic}
+.hookbox{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;line-height:1.6;white-space:pre-wrap;color:var(--cream)}
+.planstep{display:flex;gap:8px;font-size:12.5px;color:var(--mut);padding:4px 0}
+.planstep .pn{color:var(--teal);font:600 11px var(--mono);flex:none}
+.portalgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.brandline{margin-top:16px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,rgba(47,212,180,.06),transparent);font-family:var(--serif);font-size:15px;line-height:1.6;color:var(--cream)}
+.brandline .q{color:var(--teal-soft);font-style:italic}
 img.avatar{object-fit:cover;display:block}
 .idline{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .nichebar{margin:12px 0}
@@ -149,8 +176,8 @@ img.avatar{object-fit:cover;display:block}
 <header>
   <canvas id="dodec" width="96" height="96" style="width:44px;height:44px"></canvas>
   <div>
-    <div class="title">Artemis Command Center</div>
-    <div class="sub">lab-in-the-loop &middot; v2 generative</div>
+    <div class="title">Artemis Workspace</div>
+    <div class="sub">the hunt &middot; lab-in-the-loop AI workspace &middot; files &middot; texts &middot; news &middot; portals</div>
   </div>
   <div class="spacer"></div>
   <div class="stamp" id="stamp"></div>
@@ -162,6 +189,8 @@ img.avatar{object-fit:cover;display:block}
   <button data-v="cores">Cores</button>
   <button data-v="ingest">Analysis Agent</button>
   <button data-v="agents">Niche Agents</button>
+  <button data-v="news">News</button>
+  <button data-v="portals">Portals</button>
 </nav>
 <main>
 
@@ -174,7 +203,16 @@ img.avatar{object-fit:cover;display:block}
       <div class="legend">NIH RePORTER (public) &middot; FY 2024&ndash;2026 &middot; top awards per niche</div>
     </div>
   </div>
-  <div class="panel rise" style="margin-top:14px;animation-delay:.45s"><h3>The acquisition loop</h3>
+  <div class="panel rise" style="margin-top:14px;animation-delay:.4s"><h3>The workspace</h3>
+    <div class="wsgrid">
+      <div class="wscard"><h4>Files</h4><p>Drive files ground the private workspace: quotes, POs, decks, portal templates.</p><span class="pill ph">private build</span></div>
+      <div class="wscard"><h4>Texts</h4><p>PI text threads ground outreach context and the lab text assistant.</p><span class="pill ph">private build</span></div>
+      <div class="wscard"><h4>News</h4><p>Live wire of the newest publications across the five tracked niches, straight from PubMed.</p><span class="pill live">live</span></div>
+      <div class="wscard"><h4>Portals</h4><p>Artemis site, investigation demo, pilot booking, and the public data portals the agents read.</p><span class="pill live">live</span></div>
+    </div>
+  </div>
+  <div class="brandline rise" style="animation-delay:.48s"><span class="q">The hunt: data is the forest, discovery the quarry, Artemis the hunter.</span><br>Artemis Biolabs was founded by two Caltech graduates and is backed by Bill Gross, founder of Idealab and a fellow Caltech alum.</div>
+  <div class="panel rise" style="margin-top:14px;animation-delay:.52s"><h3>The acquisition loop</h3>
     <div class="steps">
       <div class="step" style="animation-delay:.55s"><span class="n"></span><span class="t">Pick a PI on the map, funding-ranked and scored for re-analysis potential.</span></div>
       <div class="step" style="animation-delay:.7s"><span class="n"></span><span class="t">Digest their public raw data: GEO, SRA, Zenodo, HuBMAP, HTAN. Any assay, any format, no uploads.</span></div>
@@ -188,11 +226,12 @@ img.avatar{object-fit:cover;display:block}
   <div class="toolbar">
     <select id="mapniche"><option value="">All niches</option></select>
     <select id="mapsort"><option value="total">Size by funding</option><option value="score">Size by re-analysis score</option></select>
+    <label class="icptoggle"><input type="checkbox" id="mapicp"> ICP only</label>
     <span class="count" id="mapcount"></span>
   </div>
   <div class="mapwrap">
     <div id="map"></div>
-    <div class="detail" id="pidetail"><h3>Select a PI</h3><p class="org">Click any marker. Pulsing markers are the top-funded labs in the tracked niches.</p></div>
+    <div class="detail" id="pidetail"><h3>Select a PI</h3><p class="org">Click any marker. The dossier agent runs automatically: papers, lab profile, limitations, hook email, re-analysis plan. Pulsing markers are the top-funded labs.</p></div>
   </div>
   <div class="legend">Grants: real (NIH RePORTER). Re-analysis score: v1 heuristic (funding 40 / recency 25 / niche breadth 20 / depth 15). Dataset counts: live GEO search per PI.</div>
 </div>
@@ -204,6 +243,7 @@ img.avatar{object-fit:cover;display:block}
     <input id="crmsearch" placeholder="Search PI or institution" size="28">
     <select id="crmniche"><option value="">All niches</option></select>
     <select id="crmstatus"><option value="">All statuses</option><option>Not contacted</option><option>Contacted</option><option>Replied</option><option>Engaged</option></select>
+    <label class="icptoggle"><input type="checkbox" id="crmicp" checked> ICP only</label>
     <span class="count" id="crmcount"></span>
   </div>
   <div class="panel"><table id="crmtable"></table></div>
@@ -233,6 +273,24 @@ img.avatar{object-fit:cover;display:block}
 <div class="view" id="v-agents">
   <div class="note">v1: static assignments. Live wiring (nightly RePORTER refresh, GEO counts, rate scraping) is the v2 backend.</div>
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" id="agentcards"></div>
+</div>
+
+<div class="view" id="v-news">
+  <div class="note">Live wire: newest PubMed publications across the five tracked niches (spatial transcriptomics, CUT&amp;RUN, CUT&amp;Tag, single-cell multiome, spatial proteomics). Queried from NCBI eutils when you open this tab.</div>
+  <div id="newsfeed"></div>
+</div>
+
+<div class="view" id="v-portals">
+  <div class="note">Artemis portals and the public data portals the agents read. Real links; the PI portal is a labeled placeholder pending the rebuild.</div>
+  <div class="portalgrid">
+    <div class="wscard"><h4>Artemis Biolabs</h4><p>Company site: comp-bio concierge for labs, the Biology Design Engine.</p><a class="pill live" href="https://artemislabs.bio" target="_blank" rel="noopener">artemislabs.bio</a></div>
+    <div class="wscard"><h4>Investigation demo</h4><p>Theranos public-records case study: record map, timeline, evidence table, printable report.</p><a class="pill live" href="https://files.instinct.com/we2wxxiq0v0v-artemis-labs-investigation-demo" target="_blank" rel="noopener">open demo</a></div>
+    <div class="wscard"><h4>Pilot scoping</h4><p>Book a reanalysis pilot scoping call ($500 pilot month).</p><a class="pill live" href="https://calendly.com/d/d24k-njq-fcd/artemis-biolabs-reanalysis-pilot-scoping" target="_blank" rel="noopener">calendly</a></div>
+    <div class="wscard"><h4>PI portal</h4><p>Per-lab portal with weekly updates: promised to founding PIs, rebuild in flight.</p><span class="pill ph">placeholder</span></div>
+    <div class="wscard"><h4>GEO</h4><p>Public raw data the analysis agent digests, per PI.</p><a class="pill live" href="https://www.ncbi.nlm.nih.gov/geo/" target="_blank" rel="noopener">ncbi geo</a></div>
+    <div class="wscard"><h4>PubMed</h4><p>Publications the Hunt agent reads for testable hypotheses.</p><a class="pill live" href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">pubmed</a></div>
+    <div class="wscard"><h4>NIH RePORTER</h4><p>The grant map backbone: every PI, award and institution here.</p><a class="pill live" href="https://reporter.nih.gov/" target="_blank" rel="noopener">reporter</a></div>
+  </div>
 </div>
 
 </main>
@@ -288,6 +346,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   v.classList.remove("active"); void v.offsetWidth; v.classList.add("active");
   if (b.dataset.v === "map"){ if(!mapInit){ initMap(); mapInit = true; } setTimeout(()=>map.invalidateSize(), 60); }
   if (b.dataset.v === "cores"){ if(!coresInit){ initCores(); coresInit = true; } setTimeout(()=>cmap.invalidateSize(), 60); }
+  if (b.dataset.v === "news" && !newsInit){ newsInit = true; loadNews(); }
 });
 
 /* ---------- identity: logos + avatars ---------- */
@@ -344,6 +403,10 @@ function avatarHTML(pi, sm){
   if (!url) return mono;
   return `<img class="avatar" style="width:${sm?26:40}px;height:${sm?26:40}px" src="${url}" alt="${pi}" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb='${mono.replace(/'/g,"&#39;")}'>`;
 }
+function icpBadge(p){
+  if (!p.icp) return "";
+  return `<span class="icp" title="Artemis ICP: senior PI with $${(D.icp_floor||860000).toLocaleString()}+ in active awards (FY 2024-2026 window). In-house comp-bio staffing: unverified at scale.">ICP</span>`;
+}
 
 /* ---------- CRM store ---------- */
 const LS = "artemis-crm-v1";
@@ -370,7 +433,7 @@ function countUp(el, target, isMoney){
   const orgs = new Set(D.pis.map(p=>p.org)).size;
   const defs = [
     [D.pis.length, "PIs tracked", 0], [orgs, "institutions", 0], [total, "active awards", 1],
-    [D.cores.length, "cores mapped", 0], [D.niches.length, "niches", 0],
+    [D.cores.length, "cores mapped", 0], [D.icp_count || 0, "ICP selected", 0],
   ];
   const k = document.getElementById("kpis");
   k.innerHTML = defs.map((d,i)=>`<div class="card rise" style="animation-delay:${i*0.08}s"><div class="k" data-i="${i}">0</div><div class="l">${d[1]}</div></div>`).join("");
@@ -384,7 +447,7 @@ function countUp(el, target, isMoney){
   // top PIs
   document.getElementById("toppis").innerHTML =
     "<thead><tr><th>PI</th><th>Institution</th><th>Active $</th><th>Score</th></tr></thead><tbody>" +
-    D.pis.slice(0,10).map(p=>`<tr><td><div class="idline">${avatarHTML(p.pi,true)}<div>${p.pi}<div style="color:var(--dim);font-size:11px">${p.niches[0]||""}</div></div></div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td><td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td></tr>`).join("") + "</tbody>";
+    D.pis.slice(0,10).map(p=>`<tr><td><div class="idline">${avatarHTML(p.pi,true)}<div>${p.pi}${icpBadge(p)}<div style="color:var(--dim);font-size:11px">${p.niches[0]||""}</div></div></div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td><td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td></tr>`).join("") + "</tbody>";
   // niche bars
   const by = {};
   D.pis.forEach(p=>p.niches.forEach(n=>{ by[n]=(by[n]||0)+p.total; }));
@@ -413,12 +476,14 @@ function initMap(){
   drawMap();
   document.getElementById("mapniche").onchange = drawMap;
   document.getElementById("mapsort").onchange = drawMap;
+  document.getElementById("mapicp").onchange = drawMap;
 }
 function drawMap(){
   const niche = document.getElementById("mapniche").value;
   const mode = document.getElementById("mapsort").value;
   layer.clearLayers();
-  const list = D.pis.filter(p => !niche || p.niches.includes(niche));
+  const icpOnly = document.getElementById("mapicp").checked;
+  const list = D.pis.filter(p => (!niche || p.niches.includes(niche)) && (!icpOnly || p.icp));
   const mx = Math.max(...list.map(p=> mode==="score"? p.score : p.total));
   const top10 = new Set([...list].sort((a,b)=>b.total-a.total).slice(0,10).map(p=>p.pi+"|"+p.org));
   list.forEach(p=>{
@@ -452,7 +517,7 @@ function showPI(p){
   const depth = Math.round(Math.min(p.n_projects/4,1)*100);
   const el = document.getElementById("pidetail");
   el.innerHTML = `
-    <div class="idline" style="gap:12px">${avatarHTML(p.pi)}<div><h3>${p.pi}</h3>
+    <div class="idline" style="gap:12px">${avatarHTML(p.pi)}<div><h3>${p.pi}${icpBadge(p)}</h3>
     <div class="org" style="margin:0">${p.niches.map(n=>`<span class="tag hot">${n}</span>`).join("")}</div></div></div>
     <div class="idline" style="margin:10px 0 4px">${logoHTML(p.org)}<span style="color:var(--mut);font-size:12.5px">${p.org} &middot; ${p.city}, ${p.state}</span></div>
     <div class="scorewrap" style="margin-top:14px">
@@ -468,10 +533,12 @@ function showPI(p){
     <a class="btn ghost" style="margin-bottom:8px" href="${geo}" target="_blank" rel="noopener">Public datasets (GEO)</a>
     <button class="btn" id="huntbtn" style="display:block;width:100%;margin-bottom:6px">Hunt: build the pitch</button>
     <div id="huntout"></div>
+    <div id="dossierout"></div>
     <div style="margin-top:10px">${p.projects.map(pr=>`<div class="proj"><span class="amt">${fmt(pr.amt)}</span> <span class="fy">FY${pr.fy} &middot; ends ${pr.end||"?"}</span><br>${pr.title}</div>`).join("")}</div>`;
   setTimeout(()=> el.querySelectorAll(".scorebar i").forEach(i=> i.style.width = i.dataset.w + "%"), 50);
   document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase(); renderCRM(); };
   document.getElementById("huntbtn").onclick = () => hunt(p);
+  buildDossier(p);
 }
 
 /* ---------- acquisition loop: hunt ---------- */
@@ -515,6 +582,107 @@ async function pubs(term){
   return ids.map(id=>su.result[id]).filter(Boolean);
 }
 const wait = ms => new Promise(r=>setTimeout(r, ms));
+
+/* ---------- dossier agent: PaperCI-style automated literature pass ---------- */
+const LIM_RE = /(limitation|however|remains|unclear|unknown|challenging|lack of|cannot|difficult|poorly|incomplete|noisy|batch effect|sparse|low throughput|costly)/i;
+const STOPW = new Set("the a an and or of in on for with to from by at as is are was were be been using use used via we our their its this that these those between among into over under after before during within without based study studies analysis data cell cells gene genes human mouse model models results show shows showed new novel high low reveals reveal identify identifies identification reveals using across through".split(" "));
+function sentencesOf(txt){
+  return txt.replace(/\[[^\]]*\]/g," ").split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(s=>s.length>40 && s.length<320);
+}
+async function buildDossier(p){
+  const out = document.getElementById("dossierout");
+  if (!out) return;
+  const a = parseAuthor(p.pi);
+  out.innerHTML = `<div class="dsec"><h4>Dossier agent</h4><div class="term" id="dsterm">
+    <div class="line">> automated literature pass on ${p.pi} (live PubMed)</div>
+    <div class="line" id="dl1">> pulling papers, author lists, abstracts... <span class="cursor"></span></div></div></div>`;
+  let ids = [], recs = [];
+  try {
+    const q1 = a.first ? a.last + " " + a.first + "[fau]" : a.last + "[Author]";
+    let es = await (await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(q1))).json();
+    ids = (es.esearchresult && es.esearchresult.idlist) || [];
+    if (!ids.length && a.first){
+      es = await (await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(a.last + " " + a.init + "[Author]"))).json();
+      ids = (es.esearchresult && es.esearchresult.idlist) || [];
+    }
+    if (ids.length){
+      const su = await (await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
+      recs = ids.map(id => su.result[id]).filter(Boolean);
+    }
+  } catch(e){}
+  const t = document.getElementById("dsterm");
+  if (t) t.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> ${recs.length} papers. Mining focus, limitations, lab orbit...</div>`);
+  let absTxt = "";
+  try {
+    if (ids.length) absTxt = await (await fetch(EUTILS + "efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=" + ids.slice(0,6).join(","))).text();
+  } catch(e){}
+
+  // lab focus: top recurring title terms
+  const wc = {};
+  recs.forEach(r => (r.title||"").toLowerCase().replace(/[^a-z0-9\- ]/g," ").split(/\s+/).forEach(w => {
+    if (w.length > 3 && !STOPW.has(w)) wc[w] = (wc[w]||0)+1;
+  }));
+  const focus = Object.entries(wc).sort((x,y)=>y[1]-x[1]).slice(0,7).map(x=>x[0]);
+
+  // lab orbit: distinct co-authors on recent papers (heuristic for lab size, includes collaborators)
+  const auth = new Set();
+  recs.forEach(r => (r.authors||[]).forEach(x => { if (x.name && x.name.toLowerCase().indexOf(a.last.toLowerCase()) !== 0) auth.add(x.name); }));
+
+  // experiments & findings + limitations from abstracts
+  const sents = sentencesOf(absTxt);
+  const lims = [...new Set(sents.filter(s => LIM_RE.test(s)))].slice(0,4);
+  const assays = [...new Set(ASSAYS.filter(([re]) => re.test(absTxt + " " + recs.map(r=>r.title||"").join(" "))).map(x=>x[1]))];
+
+  const st = stOf(p);
+  const badge = recs.length ? '<span class="badge b-real">live PubMed</span>' : '<span class="badge b-ph">PubMed unreachable, structure only</span>';
+  let html = `<div style="margin-top:8px">${badge}</div>`;
+
+  html += `<div class="dsec"><h4>Papers (${recs.length})</h4>` +
+    (recs.slice(0,8).map((pp,i)=>`<div class="paperline" style="animation-delay:${i*0.08}s"><span class="yr">${(pp.pubdate||"").slice(0,4)}</span><a href="https://pubmed.ncbi.nlm.nih.gov/${pp.uid}/" target="_blank" rel="noopener" style="color:inherit">${pp.title}</a></div>`).join("") || '<div class="org">No papers resolved for this name.</div>') + `</div>`;
+
+  html += `<div class="dsec"><h4>Lab profile</h4>
+    <div class="dstat"><span>Focus (from titles)</span><span>${focus.map(f=>`<span class="focustag">${f}</span>`).join("") || "n/a"}</span></div>
+    <div class="dstat"><span>People in lab orbit</span><b>${auth.size ? "~" + Math.min(auth.size, 40) + " (author-list estimate, incl. collaborators)" : "unknown"}</b></div>
+    <div class="dstat"><span>Assays detected</span><b>${assays.join(", ") || p.niches.join(", ")}</b></div>
+    <div class="dstat"><span>Active awards</span><b>${fmt(p.total)} / ${p.n_projects} project(s)</b></div>
+    <div class="dstat"><span>Outreach status</span><b>${st}</b></div></div>`;
+
+  if (lims.length) html += `<div class="dsec"><h4>Limitations in their own words</h4>` +
+    lims.map(l=>`<div class="limq">${l}</div>`).join("") + `</div>`;
+
+  const first = (a.first || "").split(" ")[0];
+  const topPaper = recs[0];
+  const lim1 = lims[0] ? `\n\nYour own group has flagged the opening: "${lims[0]}"` : "";
+  const stack = [...new Set(assays.length ? assays : p.niches)].slice(0,3).map(s2=>{
+    const r = ROUTES.find(([,lbl])=>lbl.toLowerCase().includes(s2.toLowerCase().split(" ")[0]));
+    return s2 + ": " + (r ? r[2] : "Scanpy / Seurat reanalysis + automated QC");
+  });
+  const hook = `Subject: re-analysis of your ${p.niches[0]||"omics"} data, on your own deposits
+
+Hi Dr. ${a.last},
+
+I follow the ${p.org} work${focus.length? " on " + focus.slice(0,3).join(", ") : ""}. ${topPaper ? `Your recent paper "${topPaper.title}" (${(topPaper.pubdate||"").slice(0,4)})` : "Your recent publications"} and ${fmt(p.total)} in active NIH awards say the lab generates far more raw data than anyone re-analyzes.${lim1}
+
+Artemis Biolabs is a comp-bio concierge for labs: we take one hypothesis from your own publications, run it on your own public deposits, and come back in a week with one figure, a next-experiment plan, and the accuracy levers. $500 pilot month, no pipeline changes on your side.
+
+Worth 20 minutes? https://calendly.com/d/d24k-njq-fcd/artemis-biolabs-reanalysis-pilot-scoping
+
+Logan Beharry
+Founder, Artemis Biolabs`;
+  html += `<div class="dsec"><h4>Hook email (auto-drafted, nothing sends)</h4>
+    <div class="hookbox" id="hookbody">${hook.replace(/</g,"&lt;")}</div>
+    <button class="btn ghost" style="margin-top:8px" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('hookbody').innerText);this.textContent='Copied'">Copy email</button></div>`;
+
+  html += `<div class="dsec"><h4>Re-analysis plan + tech stack</h4>` +
+    [`Pull every public deposit tied to the ${p.n_projects} active award(s): GEO/SRA accessions on the grant records, Zenodo, consortium portals.`,
+     `Reprocess raw files with the current reference toolchain: ${stack.join(" | ") || "Scanpy / Seurat + automated QC gates"}.`,
+     `Test the hypothesis their papers imply but their deposited data never answered${lims.length ? " (see limitations above)" : ""}.`,
+     `Deliver one figure, a next-experiment suggestion, and the accuracy levers as the teaser.`]
+    .map((s2,i)=>`<div class="planstep"><span class="pn">0${i+1}</span><span>${s2}</span></div>`).join("") + `</div>`;
+
+  out.insertAdjacentHTML("beforeend", html);
+}
+
 async function hunt(p){
   const out = document.getElementById("huntout");
   const a = parseAuthor(p.pi);
@@ -565,27 +733,54 @@ function renderCRM(){
   const q = document.getElementById("crmsearch").value.toLowerCase();
   const n = document.getElementById("crmniche").value;
   const s = document.getElementById("crmstatus").value;
+  const icpOnly = document.getElementById("crmicp").checked;
   const list = D.pis.filter(p =>
     (!q || p.pi.toLowerCase().includes(q) || p.org.toLowerCase().includes(q)) &&
-    (!n || p.niches.includes(n)) && (!s || stOf(p) === s));
-  document.getElementById("crmcount").textContent = list.length + " shown";
+    (!n || p.niches.includes(n)) && (!s || stOf(p) === s) && (!icpOnly || p.icp));
+  document.getElementById("crmcount").textContent = list.length + " shown / " + (D.icp_count||0) + " ICP";
   document.getElementById("crmtable").innerHTML =
     "<thead><tr><th>PI</th><th>Institution</th><th>Niches</th><th>Active $</th><th>Score</th><th>Status</th></tr></thead><tbody>" +
     list.slice(0,200).map((p,i)=>{
       const st = stOf(p);
-      return `<tr><td><div class="idline">${avatarHTML(p.pi,true)}${p.pi}</div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td>
+      return `<tr><td><div class="idline">${avatarHTML(p.pi,true)}<a href="#" class="pilink" data-i="${i}" style="color:inherit">${p.pi}</a>${icpBadge(p)}</div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td>
         <td>${p.niches.map(x=>`<span class="tag">${x}</span>`).join("")}</td>
         <td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td>
         <td><select class="status st-${st.split(" ")[0].toLowerCase()}" data-i="${i}">
           ${STATUSES.map(x=>`<option ${x===st?"selected":""}>${x}</option>`).join("")}</select></td></tr>`;
     }).join("") + "</tbody>";
+  document.querySelectorAll("#crmtable .pilink").forEach(a2 => a2.onclick = e => {
+    e.preventDefault();
+    const p = list[+e.target.dataset.i];
+    document.querySelector('nav button[data-v="map"]').click();
+    setTimeout(()=>selectPI(p), 350);
+  });
   document.querySelectorAll("#crmtable select.status").forEach(sel => sel.onchange = e => {
     const p = list[+e.target.dataset.i]; setSt(p, e.target.value);
     e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase();
   });
 }
-["crmsearch","crmniche","crmstatus"].forEach(id => document.getElementById(id).oninput = renderCRM);
+["crmsearch","crmniche","crmstatus","crmicp"].forEach(id => document.getElementById(id).oninput = renderCRM);
 renderCRM();
+
+/* ---------- news wire: live PubMed ---------- */
+let newsInit = false;
+async function loadNews(){
+  const el = document.getElementById("newsfeed");
+  el.innerHTML = '<div class="org" style="padding:10px">Querying PubMed live...</div>';
+  try {
+    const term = '("spatial transcriptomics"[Title/Abstract] OR "CUT&RUN"[Title/Abstract] OR "CUT&Tag"[Title/Abstract] OR "single-cell multiome"[Title/Abstract] OR "spatial proteomics"[Title/Abstract])';
+    const s = await (await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=18&sort=date&term=" + encodeURIComponent(term))).json();
+    const ids = s.esearchresult.idlist;
+    if (!ids.length){ el.innerHTML = '<div class="org">No papers returned.</div>'; return; }
+    const m = await (await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
+    el.innerHTML = ids.map((id,i)=>{ const r = m.result[id] || {};
+      const a = (r.authors && r.authors[0] && r.authors[0].name) || "";
+      return `<a class="newsitem rise" style="animation-delay:${i*0.05}s" href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">
+        <div class="nt">${r.title || id}</div>
+        <div class="nm">${a}${r.authors && r.authors.length>1 ? " et al." : ""} &middot; ${r.fulljournalname || r.source || ""} &middot; ${r.pubdate || ""}</div></a>`;
+    }).join("");
+  } catch(e){ el.innerHTML = '<div class="org">PubMed wire unavailable right now: ' + e.message + '</div>'; }
+}
 
 /* ---------- analysis agent: ingestion ---------- */
 const SOURCES = [

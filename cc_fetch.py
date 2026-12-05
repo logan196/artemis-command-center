@@ -12,7 +12,7 @@ NICHES = {
     "Spatial Proteomics": '"spatial proteomics"',
 }
 FYS = [2024, 2025, 2026]
-PER_NICHE = 250
+PER_NICHE = 900
 
 def search(text, limit):
     out = []
@@ -151,8 +151,17 @@ for rec in records.values():
         "niches": sorted(rec["niches"]), "titles": rec["titles"],
         "projects": sorted(projs, key=lambda p: -p["amt"])[:5],
     })
-pis.sort(key=lambda p: -p["total"])
-pis = pis[:300]
+ICP_FLOOR = 860_000  # ~$860k documented awards over the FY window (Logan's Schuele floor)
+for p in pis:
+    fy_span = len({pr["fy"] for pr in p["projects"] if pr.get("fy")})
+    p["senior"] = p["n_projects"] >= 2 or fy_span >= 2
+    p["icp"] = bool(p["total"] >= ICP_FLOOR and p["senior"])
+    p["staffing"] = "unverified"  # in-house comp-bio staffing cannot be verified from RePORTER
+icp = [p for p in pis if p["icp"]]
+icp.sort(key=lambda p: -p["total"])
+rest = [p for p in pis if not p["icp"]]
+rest.sort(key=lambda p: -p["total"])
+pis = (icp + rest)[:1000]  # ~1000 PIs, every ICP match first
 
 # ---- re-analysis potential score (v1 heuristic) ----
 mx = max(p["total"] for p in pis) or 1
@@ -205,6 +214,8 @@ data = {
     "cores": cores,
     "niches": sorted(set(n for p in pis for n in p["niches"])),
 }
+data["icp_floor"] = ICP_FLOOR
+data["icp_count"] = sum(1 for p in pis if p.get("icp"))
 out = "window.ARTEMIS_DATA = " + json.dumps(data, separators=(",", ":")) + ";\n"
 with open("data.js", "w") as f:
     f.write(out)
