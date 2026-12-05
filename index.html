@@ -528,11 +528,6 @@ function countUp(el, target, isMoney){
   setTimeout(()=> document.querySelectorAll("#nichebars i").forEach(i=> i.style.width = i.dataset.w + "%"), 60);
 })();
 
-buildAmbient();
-streamLine("Workspace online. RePORTER data loaded: <b>" + D.pis.length.toLocaleString() + " PIs</b>, $" + Math.round(D.pis.reduce((s,p)=>s+p.total,0)/1e6) + "M active.");
-streamLine("The hunt: data is the forest, discovery the quarry.", "think");
-startAmbient();
-
 /* niche options */
 D.niches.forEach(n => {
   document.getElementById("mapniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
@@ -1252,6 +1247,11 @@ const AGENTS = [
 document.getElementById("agentcards").innerHTML = AGENTS.map((a,i)=>
   `<div class="agent-card rise" style="animation-delay:${i*0.08}s"><div class="who"><span class="dot"></span><h3>${a[0]}</h3></div>
    <p>${a[1]}</p><span class="badge ${a[2].startsWith("Design")?"b-ph":"b-real"}">${a[2]}</span></div>`).join("");
+
+buildAmbient();
+streamLine("Workspace online. RePORTER data loaded: <b>" + D.pis.length.toLocaleString() + " PIs</b>, $" + Math.round(D.pis.reduce((s,p)=>s+p.total,0)/1e6) + "M active.");
+streamLine("The hunt: data is the forest, discovery the quarry.", "think");
+startAmbient();
 </script>
 </body>
 </html>
