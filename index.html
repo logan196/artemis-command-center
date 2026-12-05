@@ -314,7 +314,7 @@ const ROUTES = [
 ];
 const ASSAYS = [
   [/spatial|visium|xenium|cosmx|merfish|slide-?seq|geomx|codex/i,"Spatial","spatial portal template"],
-  [/single.?cell|scrna|snrna|scatac|multiome/i,"Single-cell","scRNA/scATAC reanalysis"],
+  [/single|snrna|snuc|scatac|multiome|nuclei/i,"Single-cell","scRNA/scATAC reanalysis"],
   [/cut&run|cut&tag|chip-?seq|atac-?seq/i,"Chromatin","CUT&RUN/CUT&Tag portal"],
   [/rna-?seq|transcriptom/i,"Bulk RNA-seq","DGE + pathway reanalysis"],
   [/whole exome|wes|wgs|genom/i,"DNA/variants","variant reanalysis"],
@@ -367,7 +367,8 @@ document.getElementById("ingestbtn").onclick = async () => {
     try{
       const r = await geoLookup(q.toUpperCase());
       if (!r){ out.innerHTML = '<div class="note" style="margin-top:14px">No public GEO record found for ' + q + ".</div>"; return; }
-      const files = (r.suppfil||"").split(";").map(s=>s.trim()).filter(Boolean).slice(0,12);
+      const files = (r.suppfile||"").split(/[;,]/).map(s=>s.trim()).filter(s=>s && /\./.test(s)).slice(0,12);
+      if (!files.length && r.ftplink) files.push(r.ftplink);
       const text = (r.title||"")+" "+(r.summary||"")+" "+(r.gdstype||"");
       renderPlan(out, {source, title:r.title, meta:(r.n_samples!=null? r.n_samples+" sample(s)":"")+ (r.taxon? " &middot; "+r.taxon : ""), files, assays:assayGuess(text), live:true});
       return;
