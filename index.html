@@ -215,8 +215,8 @@ D.niches.forEach(n => { document.getElementById("mapniche").insertAdjacentHTML("
 let map = null, layer = null;
 function initMap(){
   map = L.map("map", {attributionControl:true}).setView([39.5,-98.3], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {attribution:"&copy; OpenStreetMap &copy; CARTO", maxZoom:18}).addTo(map);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    {attribution:"Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors", maxZoom:18}).addTo(map);
   layer = L.layerGroup().addTo(map);
   drawMap();
   document.getElementById("mapniche").onchange = drawMap;
@@ -462,8 +462,8 @@ async function hunt(p){
 let cmap = null;
 function initCores(){
   cmap = L.map("coremap").setView([39.5,-98.3], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    {attribution:"&copy; OpenStreetMap &copy; CARTO", maxZoom:18}).addTo(cmap);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    {attribution:"Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors", maxZoom:18}).addTo(cmap);
   D.cores.forEach(c=>{
     L.circleMarker([c.lat,c.lon], {radius:8, color:"#e0b45c", weight:1.5, fillColor:"#e0b45c", fillOpacity:.5})
      .bindPopup(`<b>${c.name}</b><br>${c.institution}<br>${c.platforms.join(", ")}<br><i>Pricing: placeholder</i>`)
