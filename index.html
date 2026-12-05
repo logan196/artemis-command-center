@@ -400,7 +400,7 @@ function parseAuthor(pi){
   const parts = pi.split(",");
   const last = parts[0].trim();
   const first = (parts[1]||"").trim();
-  return {last, init: first ? first[0] : ""};
+  return {last, first, init: first ? first[0] : ""};
 }
 const ANGLES = [
   [/spatial/i, "re-test the claim at neighborhood level (BANKSY-style domains) instead of per-spot averages"],
@@ -432,13 +432,16 @@ async function hunt(p){
   out.innerHTML = '<div class="legend">Pulling their publications from PubMed...</div>';
   const a = parseAuthor(p.pi);
   let papers = [];
-  try{
-    const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(a.last+" "+a.init+"[Author]"))).json();
+  async function pubs(term){
+    const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(term))).json();
     const ids = (es.esearchresult && es.esearchresult.idlist) || [];
-    if (ids.length){
-      const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
-      papers = ids.map(id=>su.result[id]).filter(Boolean);
-    }
+    if (!ids.length) return [];
+    const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
+    return ids.map(id=>su.result[id]).filter(Boolean);
+  }
+  try{
+    if (a.first) papers = await pubs(a.last+" "+a.first+"[fau]");
+    if (!papers.length) papers = await pubs(a.last+" "+a.init+"[Author]");
   }catch(e){}
   const angles = pickFrom(ANGLES, p);
   const nexts = pickFrom(NEXT_EXP, p);
