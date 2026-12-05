@@ -136,6 +136,7 @@ select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(
 .monogram{border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 10px var(--mono);color:#06110e;flex:none}
 .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 13px var(--sans);color:#fff;flex:none;letter-spacing:.5px}
 .avatar.sm{width:26px;height:26px;font-size:10px}
+img.avatar{object-fit:cover;display:block}
 .idline{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .nichebar{margin:12px 0}
 .nichebar .lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
@@ -237,6 +238,7 @@ select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
+<script src="photos.js"></script>
 <script>
 const D = window.ARTEMIS_DATA;
 const fmt = n => n >= 1e6 ? "$" + (n/1e6).toFixed(1) + "M" : "$" + Math.round(n/1e3) + "k";
@@ -337,7 +339,10 @@ function logoHTML(org, sm){
 function avatarHTML(pi, sm){
   const hue = hashHue(pi);
   const ini = pi.split(",").map(s=>s.trim()[0]||"").join("").slice(0,2).toUpperCase() || "?";
-  return `<span class="avatar ${sm?'sm':''}" style="width:${sm?26:40}px;height:${sm?26:40}px;background:linear-gradient(135deg,hsl(${hue},55%,48%),hsl(${(hue+50)%360},60%,35%))">${ini}</span>`;
+  const mono = `<span class="avatar ${sm?'sm':''}" style="width:${sm?26:40}px;height:${sm?26:40}px;background:linear-gradient(135deg,hsl(${hue},55%,48%),hsl(${(hue+50)%360},60%,35%))">${ini}</span>`;
+  const url = (window.ARTEMIS_PHOTOS||{})[pi];
+  if (!url) return mono;
+  return `<img class="avatar" style="width:${sm?26:40}px;height:${sm?26:40}px" src="${url}" alt="${pi}" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb='${mono.replace(/'/g,"&#39;")}'>`;
 }
 
 /* ---------- CRM store ---------- */
