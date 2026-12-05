@@ -179,6 +179,14 @@ select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(
 @keyframes glowdot{0%,100%{opacity:.35}50%{opacity:1}}
 .twork i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--amber);margin-right:7px;animation:glowdot 1.1s infinite;font-style:normal}
 .status{transition:transform .2s}
+.seednode{cursor:default}
+.netnode{cursor:pointer;transition:opacity .2s}
+.netnode:hover{opacity:.85}
+.netrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px;transition:background .2s}
+.netrow:hover{background:rgba(47,212,180,.05)}
+.netrow .nm{flex:1;min-width:0}
+.netrow .nm .o{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.matchpct{font:600 12px var(--mono);color:var(--amber)}
 .portalgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .brandline{margin-top:16px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,rgba(47,212,180,.06),transparent);font-family:var(--serif);font-size:15px;line-height:1.6;color:var(--cream)}
 .brandline .q{color:var(--teal-soft);font-style:italic}
@@ -208,6 +216,7 @@ img.avatar{object-fit:cover;display:block}
   <button data-v="cores">Cores</button>
   <button data-v="ingest">Analysis Agent</button>
   <button data-v="agents">Niche Agents</button>
+  <button data-v="network">Network</button>
   <button data-v="news">News</button>
   <button data-v="portals">Portals</button>
 </nav>
@@ -244,7 +253,7 @@ img.avatar{object-fit:cover;display:block}
 <div class="view" id="v-map">
   <div class="toolbar">
     <select id="mapniche"><option value="">All niches</option></select>
-    <select id="mapsort"><option value="total">Size by funding</option><option value="score">Size by re-analysis score</option></select>
+    <select id="mapsort"><option value="total">Size by funding</option><option value="score">Size by re-analysis score</option><option value="match">Size by client match</option></select>
     <label class="icptoggle"><input type="checkbox" id="mapicp"> ICP only</label>
     <span class="count" id="mapcount"></span>
   </div>
@@ -292,6 +301,16 @@ img.avatar{object-fit:cover;display:block}
 <div class="view" id="v-agents">
   <div class="note">v1: static assignments. Live wiring (nightly RePORTER refresh, GEO counts, rate scraping) is the v2 backend.</div>
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" id="agentcards"></div>
+</div>
+
+<div class="view" id="v-network">
+  <div class="note">Who we go after next: a client-lookalike network seeded from past engagements (Dr. Schuele, Dr. Padmanabhan, Dr. Young). Match score is a heuristic v1 learned from those engagements; in-house comp-bio staffing stays unverified at scale.</div>
+  <div class="panel" style="margin-bottom:14px"><h3>ICP agent</h3><div class="twork" id="network"></div><div class="ttree" id="nettree"></div></div>
+  <div class="grid2">
+    <div class="panel"><h3>The network</h3><svg id="netsvg" viewBox="0 0 620 560" style="width:100%;height:auto;display:block"></svg>
+      <div class="legend">Seeds: past clients. Nodes: top lookalikes, sized by active funding, brighter = closer match. Click a node to open the PI.</div></div>
+    <div class="panel"><h3>Who we go after next</h3><div id="netlist"></div></div>
+  </div>
 </div>
 
 <div class="view" id="v-news">
@@ -366,6 +385,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   if (b.dataset.v === "map"){ if(!mapInit){ initMap(); mapInit = true; } setTimeout(()=>map.invalidateSize(), 60); }
   if (b.dataset.v === "cores"){ if(!coresInit){ initCores(); coresInit = true; } setTimeout(()=>cmap.invalidateSize(), 60); }
   if (b.dataset.v === "news" && !newsInit){ newsInit = true; loadNews(); }
+  if (b.dataset.v === "network" && !netInit){ netInit = true; runNetworkAgent(); }
 });
 
 /* ---------- identity: logos + avatars ---------- */
@@ -421,6 +441,10 @@ function avatarHTML(pi, sm){
   const url = (window.ARTEMIS_PHOTOS||{})[pi];
   if (!url) return mono;
   return `<img class="avatar" style="width:${sm?26:40}px;height:${sm?26:40}px" src="${url}" alt="${pi}" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb='${mono.replace(/'/g,"&#39;")}'>`;
+}
+function matchChip(p){
+  if (!p.match || p.match < 55) return "";
+  return `<span class="icp" style="color:var(--amber);border-color:rgba(224,180,92,.4)" title="Client-lookalike score, learned from past engagements (Schuele, Padmanabhan, Young). Heuristic v1.">&#9670; ${p.match}</span>`;
 }
 function icpBadge(p){
   if (!p.icp) return "";
@@ -503,7 +527,7 @@ function drawMap(){
   layer.clearLayers();
   const icpOnly = document.getElementById("mapicp").checked;
   const list = D.pis.filter(p => (!niche || p.niches.includes(niche)) && (!icpOnly || p.icp));
-  const mx = Math.max(...list.map(p=> mode==="score"? p.score : p.total));
+  const mx = Math.max(...list.map(p=> mode==="score"? p.score : mode==="match"? p.match : p.total));
   const top10 = new Set([...list].sort((a,b)=>b.total-a.total).slice(0,10).map(p=>p.pi+"|"+p.org));
   list.forEach(p=>{
     if (top10.has(p.pi+"|"+p.org)){
@@ -511,7 +535,7 @@ function drawMap(){
       L.marker([p.lat,p.lon], {icon: ic}).on("click", ()=>selectPI(p)).addTo(layer);
       return;
     }
-    const v = mode==="score"? p.score : p.total;
+    const v = mode==="score"? p.score : mode==="match"? p.match : p.total;
     const r = 4 + 12*Math.sqrt(v/mx);
     const c = p.score >= 70 ? "#2fd4b4" : p.score >= 45 ? "#e0b45c" : "#5d7268";
     const mk = L.circleMarker([p.lat,p.lon], {radius:r, color:c, weight:1.2, fillColor:c, fillOpacity:.5});
@@ -779,6 +803,102 @@ async function hunt(p){
   document.getElementById("huntout").insertAdjacentHTML("beforeend", html);
 }
 
+/* ---------- client-lookalike network (ICP v2, learned from past clients) ---------- */
+const SEEDS = [
+ {id:"schuele", name:"Dr. Schuele", org:"Stanford", tag:"past client",
+  kw:["neuro","neuron","brain","ipsc","stem cell","parkinson","atxn","dopamin","organoid","differentiat","proteom","pacbio","population"]},
+ {id:"padmanabhan", name:"Dr. Padmanabhan", org:"UCSF", tag:"past client",
+  kw:["cardiac","cardio","heart","myocar","epigenet","chromatin","transcription","brd","enhancer","promoter","gene regulat","lmna"]},
+ {id:"young", name:"Dr. Young", org:"UCSF", tag:"past client",
+  kw:["glioblastoma","glio","tumor","tumour","cancer","malignant","astrocyt","microenvironment","xenium","spatial","oncolog"]},
+];
+function lookalike(p){
+  const txt = ((p.titles||[]).join(" ") + " " + p.niches.join(" ")).toLowerCase();
+  let best = null, bestHits = 0;
+  const hits = SEEDS.map(s => {
+    const n = s.kw.reduce((acc,k) => acc + (txt.includes(k) ? 1 : 0), 0);
+    return n;
+  });
+  hits.forEach((n,i) => { if (n > bestHits){ bestHits = n; best = SEEDS[i]; } });
+  const kw = Math.min(bestHits / 6, 1) * 50;
+  const fund = Math.min(Math.log10(p.total + 1) / Math.log10((D.icp_floor||860000) * 10 + 1), 1) * 20;
+  const sen = p.senior ? 15 : 0;
+  const br = Math.min(p.niches.length / 3, 1) * 15;
+  p.match = Math.round(kw + fund + sen + br);
+  p.matchSeed = best ? best.id : SEEDS[0].id;
+}
+D.pis.forEach(lookalike);
+
+let netInit = false;
+function runNetworkAgent(){
+  const work = document.getElementById("network");
+  const tree = document.getElementById("nettree");
+  const stop = workClock(work);
+  const steps = [
+    ["Loading past engagements", "3 past engagements: Schuele (Stanford), Padmanabhan (UCSF), Young (UCSF)"],
+    ["Extracting selection criteria", "Criteria: senior PI, $860k+ awards, data they never mine, no in-house comp-bio (they hired us)"],
+    ["Scoping the universe", "Scoped " + D.pis.length + " PIs across " + D.niches.length + " niches, 49 states + DC"],
+    ["Scoring lookalikes", "Ranked by client-lookalike score (keyword orbit + funding + seniority + breadth)"],
+  ];
+  const rows = steps.map(s => trowAdd(tree, s[0]));
+  let i = 0;
+  (function next(){
+    if (i > 0) trowDone(rows[i-1], steps[i-1][1]);
+    if (i >= rows.length){ stop(); renderNetwork(); return; }
+    i++; setTimeout(next, 650);
+  })();
+}
+const SEED_POS = {schuele:[310,190], padmanabhan:[215,345], young:[405,345]};
+const SEED_HUE = {schuele:"#2fd4b4", padmanabhan:"#e0b45c", young:"#e07a5f"};
+function renderNetwork(){
+  const svg = document.getElementById("netsvg");
+  const top = [...D.pis].sort((a,b)=>b.match-a.match).filter(p=>p.match>=48).slice(0,36);
+  let s = "";
+  const NS = "http://www.w3.org/2000/svg";
+  SEEDS.forEach(sd => {
+    const [x,y] = SEED_POS[sd.id];
+    s += `<g class="seednode pop"><circle cx="${x}" cy="${y}" r="17" fill="none" stroke="${SEED_HUE[sd.id]}" stroke-width="1.6"/>
+      <circle cx="${x}" cy="${y}" r="6" fill="${SEED_HUE[sd.id]}"/>
+      <text x="${x}" y="${y+32}" text-anchor="middle" fill="var(--cream)" font-size="12" font-family="var(--serif)">${sd.name}</text>
+      <text x="${x}" y="${y+46}" text-anchor="middle" fill="var(--dim)" font-size="9.5" font-family="var(--mono)">${sd.org} · ${sd.tag}</text></g>`;
+  });
+  top.forEach((p,i) => {
+    const [sx,sy] = SEED_POS[p.matchSeed] || [310,270];
+    const ang = 2.399963 * i + (sx+sy);
+    const rad = 55 + (100 - p.match) * 2.0 + (i % 5) * 9;
+    const x = Math.max(24, Math.min(596, sx + Math.cos(ang) * rad * 1.05));
+    const y = Math.max(24, Math.min(536, sy + Math.sin(ang) * rad * 0.78));
+    const r = 3.5 + 7 * Math.sqrt(p.total / (D.pis[0].total || 1));
+    const op = 0.35 + 0.65 * (p.match / 100);
+    const col = SEED_HUE[p.matchSeed] || "#2fd4b4";
+    s += `<line x1="${sx}" y1="${sy}" x2="${x}" y2="${y}" stroke="${col}" stroke-opacity="${(op*0.35).toFixed(2)}" stroke-width="1"/>`;
+    s += `<g class="netnode pop" style="animation-delay:${0.15+i*0.045}s" data-pi="${p.pi.replace(/"/g,"")}">
+      <circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${op.toFixed(2)}" stroke="${col}" stroke-opacity="0.9" stroke-width="1"/>
+      ${p.match >= 78 ? `<text x="${x}" y="${y - r - 4}" text-anchor="middle" fill="var(--mut)" font-size="9" font-family="var(--mono)">${p.match}</text>` : ""}
+      <title>${p.pi} · ${p.org} · match ${p.match}</title></g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll(".netnode").forEach(g => g.addEventListener("click", () => {
+    const p = D.pis.find(x => x.pi === g.dataset.pi);
+    if (!p) return;
+    document.querySelector('nav button[data-v="map"]').click();
+    setTimeout(()=>selectPI(p), 350);
+  }));
+  const list = document.getElementById("netlist");
+  list.innerHTML = top.slice(0,12).map((p,i) => `
+    <div class="netrow pop" style="animation-delay:${0.1+i*0.06}s" data-pi="${p.pi.replace(/"/g,"")}">
+      ${avatarHTML(p.pi, true)}
+      <div class="nm"><div>${p.pi}${icpBadge(p)}</div><div class="o">${p.org} · ${p.niches[0]||""} · ~${SEEDS.find(x=>x.id===p.matchSeed).name} orbit</div></div>
+      <span class="matchpct">${p.match}</span>
+    </div>`).join("");
+  list.querySelectorAll(".netrow").forEach(r => r.addEventListener("click", () => {
+    const p = D.pis.find(x => x.pi === r.dataset.pi);
+    if (!p) return;
+    document.querySelector('nav button[data-v="map"]').click();
+    setTimeout(()=>selectPI(p), 350);
+  }));
+}
+
 /* ---------- CRM ---------- */
 function renderCRMKPIs(){
   const c = s => Object.values(store).filter(v=>v===s).length;
@@ -799,7 +919,7 @@ function renderCRM(){
     "<thead><tr><th>PI</th><th>Institution</th><th>Niches</th><th>Active $</th><th>Score</th><th>Status</th></tr></thead><tbody>" +
     list.slice(0,200).map((p,i)=>{
       const st = stOf(p);
-      return `<tr><td><div class="idline">${avatarHTML(p.pi,true)}<a href="#" class="pilink" data-i="${i}" style="color:inherit">${p.pi}</a>${icpBadge(p)}</div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td>
+      return `<tr><td><div class="idline">${avatarHTML(p.pi,true)}<a href="#" class="pilink" data-i="${i}" style="color:inherit">${p.pi}</a>${icpBadge(p)}${matchChip(p)}</div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td>
         <td>${p.niches.map(x=>`<span class="tag">${x}</span>`).join("")}</td>
         <td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td>
         <td><select class="status st-${st.split(" ")[0].toLowerCase()}" data-i="${i}">
