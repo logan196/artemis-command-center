@@ -644,8 +644,8 @@ function showPI(p){
   setTimeout(()=> el.querySelectorAll(".scorebar i").forEach(i=> i.style.width = i.dataset.w + "%"), 50);
   document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase(); renderCRM(); };
   document.getElementById("huntbtn").onclick = () => hunt(p);
-  buildTarget(p);
   buildDossier(p);
+  setTimeout(() => buildTarget(p), 900);
 }
 
 /* ---------- acquisition loop: hunt ---------- */
@@ -1471,8 +1471,15 @@ async function buildTarget(p){
   const aims = p.projects.filter(pr => { if (seen.has(pr.title)) return false; seen.add(pr.title); return true; }).slice(0,3).map(pr => '<li>' + pr.title + ' <span class="tsrc">FY' + pr.fy + ' \u00b7 ' + fmt(pr.amt) + '</span></li>').join("");
   const NICHE_TERM = {"Single-Cell Multiome":"single-cell", "Spatial Transcriptomics":"spatial transcriptomics", "CUT&RUN":"CUT&RUN", "CUT&Tag":"CUT&Tag", "Spatial Proteomics":"spatial proteomics"};
   async function pubQuery(term){
-    const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + encodeURIComponent(term)).then(r => r.json());
-    return ((ids.esearchresult || {}).idlist || []).join(",");
+    for (let a = 0; a < 3; a++){
+      try {
+        const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + encodeURIComponent(term)).then(r => r.json());
+        const idl = ((ids.esearchresult || {}).idlist || []).join(",");
+        if (idl) return idl;
+      } catch(e){}
+      await new Promise(r => setTimeout(r, 450));
+    }
+    return "";
   }
   let pubs = "";
   try {
@@ -1480,8 +1487,13 @@ async function buildTarget(p){
     let idl = await pubQuery(au.last + " " + au.init + "[Author] AND " + kw);
     if (!idl) idl = await pubQuery(au.last + " " + au.init + "[Author]");
     if (idl){
-      const su = await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
-      pubs = su.result.uids.map(u => { const it = su.result[u]; return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/' + u + '/" target="_blank" rel="noopener">' + it.title + '</a></li>'; }).join("");
+      for (let a = 0; a < 3 && !pubs; a++){
+        try {
+          const su = await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
+          if (su.result && su.result.uids) pubs = su.result.uids.map(u => { const it = su.result[u]; return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/' + u + '/" target="_blank" rel="noopener">' + it.title + '</a></li>'; }).join("");
+        } catch(e){}
+        if (!pubs) await new Promise(r => setTimeout(r, 450));
+      }
     }
   } catch(e){}
   el.innerHTML = '<div class="targetbox"><h4>The target</h4>' + web +
