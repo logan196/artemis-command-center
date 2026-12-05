@@ -1460,19 +1460,25 @@ async function buildTarget(p){
     if (auth){
       const inst = (auth.last_known_institutions || [])[0];
       let hp = "";
-      if (inst && inst.id){ try { const ir = await fetch(inst.id).then(r => r.json()); hp = ir.homepage_url || ""; } catch(e){} }
+      if (inst && inst.id){ try { const ir = await fetch(inst.id.replace("https://openalex.org/", "https://api.openalex.org/")).then(r => r.json()); hp = ir.homepage_url || ""; } catch(e){} }
       web = '<div class="tline"><span class="tlab">Website</span>' +
         (hp ? '<a href="' + hp + '" target="_blank" rel="noopener">' + hp.replace(/^https?:\/\//,"").replace(/\/$/,"") + '</a> <span class="tsrc">institution homepage via OpenAlex; lab subsite unverified</span> ' : "") +
         '<a class="pill ghost" href="' + google + '" target="_blank" rel="noopener">find the lab site \u2197</a></div>';
     }
   } catch(e){}
   if (!web) web = '<div class="tline"><span class="tlab">Website</span><a class="pill ghost" href="' + google + '" target="_blank" rel="noopener">find the lab site \u2197</a> <span class="tsrc">no directory hit; search link</span></div>';
-  const aims = p.projects.slice(0,3).map(pr => '<li>' + pr.title + ' <span class="tsrc">FY' + pr.fy + ' \u00b7 ' + fmt(pr.amt) + '</span></li>').join("");
+  const seen = new Set();
+  const aims = p.projects.filter(pr => { if (seen.has(pr.title)) return false; seen.add(pr.title); return true; }).slice(0,3).map(pr => '<li>' + pr.title + ' <span class="tsrc">FY' + pr.fy + ' \u00b7 ' + fmt(pr.amt) + '</span></li>').join("");
+  const NICHE_TERM = {"Single-Cell Multiome":"single-cell", "Spatial Transcriptomics":"spatial transcriptomics", "CUT&RUN":"CUT&RUN", "CUT&Tag":"CUT&Tag", "Spatial Proteomics":"spatial proteomics"};
+  async function pubQuery(term){
+    const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + encodeURIComponent(term)).then(r => r.json());
+    return ((ids.esearchresult || {}).idlist || []).join(",");
+  }
   let pubs = "";
   try {
-    const term = encodeURIComponent(au.last + " " + au.init + "[Author] AND " + p.niches[0]);
-    const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + term).then(r => r.json());
-    const idl = ((ids.esearchresult || {}).idlist || []).join(",");
+    const kw = NICHE_TERM[p.niches[0]] || p.niches[0];
+    let idl = await pubQuery(au.last + " " + au.init + "[Author] AND " + kw);
+    if (!idl) idl = await pubQuery(au.last + " " + au.init + "[Author]");
     if (idl){
       const su = await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
       pubs = su.result.uids.map(u => { const it = su.result[u]; return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/' + u + '/" target="_blank" rel="noopener">' + it.title + '</a></li>'; }).join("");
