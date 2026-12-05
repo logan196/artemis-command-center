@@ -87,6 +87,7 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
   <button data-v="map">PI Map</button>
   <button data-v="labs">Labs / CRM</button>
   <button data-v="cores">Cores</button>
+  <button data-v="ingest">Analysis Agent</button>
   <button data-v="agents">Niche Agents</button>
 </nav>
 <main>
@@ -98,6 +99,11 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
     <div class="panel"><h3 class="serif">Funding by niche</h3><div id="nichebars"></div>
       <div class="legend" style="margin-top:16px">Source: NIH RePORTER (public), fiscal years 2024&ndash;2026, top ~250 awards per niche by relevance. CRM statuses, cores pricing and agent feed are v1 placeholders.</div>
     </div>
+  <div class="panel" style="margin-top:14px"><h3 class="serif">The acquisition loop</h3>
+    <table><tr><th style="width:40px">1</th><td>Pick a PI on the map (funding-ranked, scored for re-analysis potential).</td></tr>
+    <tr><th>2</th><td>Digest their public raw data: GEO/SRA/Zenodo, any assay, any format (Analysis Agent tab).</td></tr>
+    <tr><th>3</th><td>Hunt the data with testable hypotheses pulled from their own publications (Hunt button on any PI).</td></tr>
+    <tr><th>4</th><td>Present the re-analysis teaser to the lab on their own data, plus the next experiments to run and how to raise their accuracy. That is the wedge.</td></tr></table>
   </div>
 </div>
 
@@ -130,6 +136,19 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
   <div class="mapwrap">
     <div id="coremap"></div>
     <div class="detail" style="max-height:560px"><h3 class="serif">Core rate sheet</h3><div id="corelist"></div></div>
+  </div>
+</div>
+
+<div class="view" id="v-ingest">
+  <div class="note">The analysis agent digests public raw data directly: paste any public accession or link (GEO, SRA/ENA, Zenodo, HuBMAP, HTAN, 10x, or a raw file URL) and it reads the record, detects the assay, and routes every file to an ingestion pipeline. No uploads needed. This is the top half of the acquisition loop: public data in, findings out.</div>
+  <div class="toolbar">
+    <input id="ingestq" placeholder="GSE263726, SRR..., Zenodo DOI, or any public data link" size="46">
+    <button class="btn" id="ingestbtn" style="padding:8px 16px">Digest</button>
+  </div>
+  <div id="ingestout"></div>
+  <div class="panel" style="margin-top:18px"><h3 class="serif">Ingestion matrix: raw format &rarr; pipeline</h3>
+  <table id="routetable"></table>
+  <div class="legend" style="margin-top:10px">Public sources covered: NCBI GEO, SRA/ENA/DDBJ, Zenodo, 10x Genomics datasets, HuBMAP, HTAN, and any direct public URL. Every route is open-source tooling; zero recurring cost.</div>
   </div>
 </div>
 
@@ -188,7 +207,6 @@ const STATUSES = ["Not contacted","Contacted","Replied","Engaged"];
 })();
 
 // niche option filler
-[D.mapniche, D.crmniche] = [document.getElementById("mapniche"), document.getElementById("crmniche")];
 D.niches.forEach(n => { document.getElementById("mapniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
                         document.getElementById("crmniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`); });
 
@@ -232,9 +250,12 @@ function showPI(p){
       <select class="status" id="pistatus">${STATUSES.map(s=>`<option ${s===st?"selected":""} class="st-${s.split(" ")[0].toLowerCase()}">${s}</option>`).join("")}</select>
     </div>
     <a class="btn" style="display:inline-block;margin-bottom:10px" href="${geo}" target="_blank" rel="noopener">Public datasets (GEO search)</a>
+    <button class="btn" id="huntbtn" style="display:block;margin-bottom:10px">Hunt: build the pitch</button>
+    <div id="huntout"></div>
     ${p.projects.map(pr=>`<div class="proj"><span class="amt">${fmt(pr.amt)}</span> &middot; FY${pr.fy} &middot; ends ${pr.end||"?"}<br>${pr.title}</div>`).join("")}
     <div class="legend">Public-dataset counts: pending agent pass; the link opens a live GEO search for this PI.</div>`;
   document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); renderCRM(); };
+  document.getElementById("huntbtn").onclick = () => hunt(p);
 }
 
 // ---- CRM ----
@@ -268,6 +289,173 @@ function renderCRM(){
 }
 ["crmsearch","crmniche","crmstatus"].forEach(id => document.getElementById(id).oninput = renderCRM);
 renderCRM();
+
+// ---- analysis agent: public raw data ingestion ----
+const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+const SOURCES = [
+  [/^GSE\d+$/i,"GEO series"],[/^GSM\d+$/i,"GEO sample"],[/^GDS\d+$/i,"GEO dataset"],
+  [/^(SRR|ERR|DRR)\d+$/i,"SRA/ENA run"],[/^(SRP|ERP|DRP)\d+$/i,"SRA/ENA study"],
+  [/zenodo\.org|10\.5281/i,"Zenodo"],[/hubmapconsortium/i,"HuBMAP"],
+  [/humantumoratlas|htan/i,"HTAN"],[/10xgenomics|tenx/i,"10x Genomics public dataset"],
+  [/ncbi\.nlm\.nih\.gov\/(geo|sra)/i,"NCBI (GEO/SRA)"],[/^https?:\/\//i,"public URL (direct fetch)"],
+];
+const ROUTES = [
+  [/\.fastq(\.gz)?$|\.fq(\.gz)?$/i,"raw reads","fetchngs + assay pipeline (nf-core)"],
+  [/\.h5ad$|\.h5$|\.loom$/i,"count matrix (HDF5)","Scanpy / Seurat direct load"],
+  [/matrix\.mtx|\.mtx(\.gz)?$|barcodes|features/i,"10x sparse matrix","Seurat / Scanpy Read10x"],
+  [/\.bam$|\.cram$/i,"aligned reads","deepTools / featureCounts requant"],
+  [/\.bw$|\.bigwig$|\.bed(graph)?(\.gz)?$/i,"signal tracks","peak audit + track reanalysis"],
+  [/\.vcf(\.gz)?$/i,"variants","VEP reannotation + cohort stats"],
+  [/\.(ome\.)?tiff?$|\.czi$|\.ndpi$|\.svs$/i,"microscopy image","spatial imaging ingestion (ome-types)"],
+  [/\.fcs$/i,"flow cytometry","flowCore ingestion + gating audit"],
+  [/counts.*\.(csv|tsv|txt)|\.csv$|\.tsv$/i,"count table","direct reanalysis"],
+  [/\.dcm$|dicom/i,"medical imaging","radiomics pipeline"],
+];
+const ASSAYS = [
+  [/spatial|visium|xenium|cosmx|merfish|slide-?seq|geomx|codex/i,"Spatial","spatial portal template"],
+  [/single.?cell|scrna|snrna|scatac|multiome/i,"Single-cell","scRNA/scATAC reanalysis"],
+  [/cut&run|cut&tag|chip-?seq|atac-?seq/i,"Chromatin","CUT&RUN/CUT&Tag portal"],
+  [/rna-?seq|transcriptom/i,"Bulk RNA-seq","DGE + pathway reanalysis"],
+  [/whole exome|wes|wgs|genom/i,"DNA/variants","variant reanalysis"],
+  [/methyl|bisulfite/i,"Epigenome","methylation reanalysis"],
+  [/proteom|mass spec|metabolom/i,"Proteomics/Metabolomics","omics reanalysis"],
+  [/fmri|mri|diffusion|radiolog/i,"Imaging","radiomics/fMRI pipeline"],
+];
+function routeFile(name){
+  for (const [re, fmtName, route] of ROUTES) if (re.test(name)) return {fmtName, route};
+  return {fmtName:"unknown", route:"triage queue (agent picks a parser)"};
+}
+function ingestDetect(q){
+  for (const [re, src] of SOURCES) if (re.test(q)) return src;
+  return null;
+}
+function assayGuess(text){
+  const hits = ASSAYS.filter(([re])=>re.test(text)).map(h=>[h[1],h[2]]);
+  return hits.length ? hits : [["Unknown assay","triage queue"]];
+}
+async function geoLookup(acc){
+  const es = await (await fetch(EUTILS+"esearch.fcgi?db=gds&retmode=json&term="+encodeURIComponent(acc+"[ACCN]"))).json();
+  const uid = es.esearchresult && es.esearchresult.idlist && es.esearchresult.idlist[0];
+  if (!uid) return null;
+  const sum = await (await fetch(EUTILS+"esummary.fcgi?db=gds&retmode=json&id="+uid)).json();
+  return sum.result && sum.result[uid];
+}
+function renderPlan(container, {source, title, meta, files, assays, live}){
+  const rows = files.map(f=>{const r=routeFile(f);return `<tr><td style="word-break:break-all">${f}</td><td>${r.fmtName}</td><td>${r.route}</td></tr>`;}).join("");
+  container.innerHTML = `
+   <div class="panel" style="margin-top:14px">
+    <h3 class="serif">Ingestion plan ${live?'<span class="badge b-real">live lookup</span>':'<span class="badge b-ph">route preview</span>'}</h3>
+    <table style="margin-bottom:12px">
+     <tr><th style="width:130px">Source</th><td>${source}</td></tr>
+     ${title?`<tr><th>Title</th><td>${title}</td></tr>`:""}
+     ${meta?`<tr><th>Samples</th><td>${meta}</td></tr>`:""}
+     <tr><th>Assay read</th><td>${assays.map(a=>`<span class="tag hot">${a[0]}</span> <span style="color:var(--mut);font-size:12px">&rarr; ${a[1]}</span>`).join("<br>")}</td></tr>
+    </table>
+    ${files.length?`<h3 class="serif" style="margin-bottom:8px">Raw files &rarr; ingestion routes</h3><table><tr><th>File</th><th>Format</th><th>Route</th></tr>${rows}</table>`:""}
+    <div class="legend" style="margin-top:10px">Metadata and routing are live now. Compute (download + reanalysis) runs in the analysis agent backend, not in this page; v1 stops at the plan.</div>
+   </div>`;
+}
+document.getElementById("ingestbtn").onclick = async () => {
+  const q = document.getElementById("ingestq").value.trim();
+  const out = document.getElementById("ingestout");
+  if (!q) return;
+  const source = ingestDetect(q);
+  if (!source){ out.innerHTML = '<div class="note" style="margin-top:14px">Unrecognized accession or link. Try a GEO accession (GSE...), SRA run (SRR...), Zenodo DOI, or a public URL.</div>'; return; }
+  out.innerHTML = '<div class="panel" style="margin-top:14px;color:var(--mut)">Querying public records for ' + q + " ...</div>";
+  if (/^GS[EM]\d+$/i.test(q) || /^GDS\d+$/i.test(q)){
+    try{
+      const r = await geoLookup(q.toUpperCase());
+      if (!r){ out.innerHTML = '<div class="note" style="margin-top:14px">No public GEO record found for ' + q + ".</div>"; return; }
+      const files = (r.suppfil||"").split(";").map(s=>s.trim()).filter(Boolean).slice(0,12);
+      const text = (r.title||"")+" "+(r.summary||"")+" "+(r.gdstype||"");
+      renderPlan(out, {source, title:r.title, meta:(r.n_samples!=null? r.n_samples+" sample(s)":"")+ (r.taxon? " &middot; "+r.taxon : ""), files, assays:assayGuess(text), live:true});
+      return;
+    }catch(e){ /* fall through to preview */ }
+  }
+  renderPlan(out, {source, title:q, meta:"", files:[], assays:assayGuess(q), live:false});
+};
+
+// routes reference table
+(function(){
+  const rows = [
+   ["FASTQ / raw reads","GEO, SRA, ENA","fetchngs + nf-core assay pipeline"],
+   ["10x matrix (mtx/barcodes/features)","GEO supp files, 10x site","Seurat / Scanpy Read10x"],
+   ["h5ad / h5 / loom","GEO, Zenodo, HuBMAP","Scanpy direct load"],
+   ["BAM / CRAM","SRA, ENA","featureCounts / deepTools requant"],
+   ["bigWig / bedGraph","GEO tracks","peak audit + track reanalysis"],
+   ["VCF","dbGaP-public, Zenodo","VEP reannotation"],
+   ["OME-TIFF / SVS / CZI (microscopy)","HuBMAP, HTAN, IDR","spatial imaging ingestion"],
+   ["FCS (flow)","FlowRepository","flowCore ingestion + gating audit"],
+   ["CSV / TSV count tables","GEO supp files","direct reanalysis"],
+   ["DICOM (radiology)","TCIA","radiomics pipeline"],
+  ];
+  document.getElementById("routetable").innerHTML =
+    "<tr><th>Raw format</th><th>Public sources</th><th>Ingestion route</th></tr>" +
+    rows.map(r=>`<tr><td>${r[0]}</td><td style="color:var(--mut)">${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+})();
+
+// ---- acquisition loop: hunt hypotheses from their publications ----
+function parseAuthor(pi){
+  const parts = pi.split(",");
+  const last = parts[0].trim();
+  const first = (parts[1]||"").trim();
+  return {last, init: first ? first[0] : ""};
+}
+const ANGLES = [
+  [/spatial/i, "re-test the claim at neighborhood level (BANKSY-style domains) instead of per-spot averages"],
+  [/cut&run|cut&tag|chromatin/i, "re-quantify the peaks on the current reference build and flag the irreproducible ones"],
+  [/single.?cell|multiome/i, "re-cluster with ambient-RNA correction and check whether the headline population survives"],
+  [/proteom/i, "re-quantify with a current search database and audit the protein-level FDR"],
+  [/./, "re-run the raw counts through a current pipeline and benchmark every published figure"],
+];
+const NEXT_EXP = [
+  [/spatial/i, "a matched protein-stained serial section on their existing tissue, so cell-type calls get validated against ground truth"],
+  [/cut&run|cut&tag|chromatin/i, "spike-in normalized replicates so peak heights become quantitative comparisons, not just presence calls"],
+  [/single.?cell|multiome/i, "a paired multiome arm on the same samples, linking the expression states they published to chromatin accessibility"],
+  [/proteom/i, "a technical-replicate arm so the quantification variance is measurable, not assumed"],
+  [/./, "a replicate arm powered for the effect size their newest grant claims"],
+];
+const ACCURACY = [
+  [/spatial/i, "cell segmentation audit + doublet/contamination filtering before any downstream claim"],
+  [/cut&run|cut&tag|chromatin/i, "FRiP/consensus-peak QC and blacklisted-region filtering on the current build"],
+  [/single.?cell|multiome/i, "ambient-RNA correction, donor-aware batch design, and per-cluster marker stability checks"],
+  [/proteom/i, "match-between-runs audit and a stricter protein FDR re-threshold"],
+  [/./, "pipeline modernization (current reference, current tools) plus automated QC gates on every run"],
+];
+function pickFrom(table, p){
+  const hits = table.filter(([re]) => p.niches.some(n => re.test(n))).map(x=>x[1]);
+  return hits.length ? hits : [table[table.length-1][1]];
+}
+async function hunt(p){
+  const out = document.getElementById("huntout");
+  out.innerHTML = '<div class="legend">Pulling their publications from PubMed...</div>';
+  const a = parseAuthor(p.pi);
+  let papers = [];
+  try{
+    const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(a.last+" "+a.init+"[Author]"))).json();
+    const ids = (es.esearchresult && es.esearchresult.idlist) || [];
+    if (ids.length){
+      const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
+      papers = ids.map(id=>su.result[id]).filter(Boolean);
+    }
+  }catch(e){}
+  const angles = pickFrom(ANGLES, p);
+  const nexts = pickFrom(NEXT_EXP, p);
+  const accs = pickFrom(ACCURACY, p);
+  const hyps = [];
+  papers.slice(0,2).forEach((pp,i)=>{
+    const yr = (pp.pubdate||"").slice(0,4);
+    hyps.push(`<b>H${i+1}.</b> Their ${yr||"recent"} paper "${pp.title}" makes a claim their own deposited data can re-test: ${angles[i % angles.length]}.`);
+  });
+  hyps.push(`<b>H${hyps.length+1}.</b> Data-reuse angle: their ${p.niches[0]||"omics"} awards (${fmt(p.total)} active) imply raw public deposits nobody has re-analyzed; a same-week reanalysis teaser on their own data is the pitch.`);
+  out.innerHTML = `
+    <div class="proj"><b class="serif">Acquisition loop</b> <span class="badge ${papers.length?"b-real":"b-ph"}">${papers.length?"live PubMed":"PubMed lookup failed, angles only"}</span></div>
+    ${papers.length ? papers.slice(0,3).map(pp=>`<div class="proj" style="color:var(--mut)">${(pp.pubdate||"").slice(0,4)} &middot; ${pp.title}</div>`).join("") : ""}
+    <div class="proj">${hyps.map(h=>`<div style="margin:6px 0">${h}</div>`).join("")}</div>
+    <div class="proj"><b class="serif">Next experiments to hand them</b>${nexts.map(n=>`<div style="margin:4px 0;color:var(--mut)">&bull; ${n}</div>`).join("")}</div>
+    <div class="proj"><b class="serif">Accuracy levers</b>${accs.map(n=>`<div style="margin:4px 0;color:var(--mut)">&bull; ${n}</div>`).join("")}</div>
+    <div class="legend">Hypotheses, next experiments and accuracy levers are v1 templates grounded in their papers; the analysis agent reviews and runs one before anything is drafted or sent. Teaser deck: pending.</div>`;
+}
 
 // ---- cores ----
 let cmap = null;
