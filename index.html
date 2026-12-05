@@ -352,14 +352,14 @@ img.avatar{object-fit:cover;display:block}
 
 
 <div class="view" id="v-cells">
-  <div class="note">120,001 real glioblastoma cells from the Artemis SPACEc run on a public University of Manchester spatial proteomics dataset. Real coordinates and real type counts from that run; labels were assigned by the agent and are unreviewed, counts are descriptive (subsample, no significance tests). Drag to fly through them.</div>
+  <div class="note">120,001 real glioblastoma cells from the Artemis SPACEc run on a public University of Manchester spatial proteomics dataset. Its real 3-D UMAP embedding and real type counts; labels were assigned by the agent and are unreviewed, counts are descriptive (subsample, no significance tests). Drag to rotate the 3-D UMAP, scroll to zoom.</div>
   <div class="panel" style="margin-bottom:14px"><h3>Cell agent</h3><div class="twork" id="cellwork"></div><div class="ttree" id="celltree"></div></div>
   <div class="panel">
     <h3>Fly through the run's own cells</h3>
     <div class="cellstats" id="cellstats"></div>
     <div class="cellwrap"><canvas id="cellcanvas"></canvas></div>
     <div class="celllegend" id="celllegend"></div>
-    <div class="legend">Real cells, real type counts, the run's own embedding coordinates. Labels agent-assigned and unreviewed. Source: Artemis SPACEc portal on a public U. Manchester GBM dataset. Click a type to isolate it; drag to pan, scroll to zoom.</div>
+    <div class="legend">Real cells, real type counts, the run's own 3-D UMAP embedding (slowly auto-rotating). Labels agent-assigned and unreviewed. Source: Artemis SPACEc portal on a public U. Manchester GBM dataset. Click a type to isolate it; drag to rotate, scroll to zoom.</div>
   </div>
 </div>
 
@@ -1286,7 +1286,7 @@ startAmbient();
 let cellsInit = false;
 const CELL_COLORS = ["#3dd6c3","#5ee08a","#b7f06a","#f2c14e","#f2954e","#e86a92","#b78bf2","#7aa2f7","#9aa7bd"];
 let CELLS = null;          // {n, xs:Float32Array, ys:Float32Array, ty:Uint8Array, meta, revealed:[bool per type], solo}
-const cam = {x:0, y:0, z:1};
+const cam = {x:0, y:0, z:1, yaw:0.6, pitch:0.35, dragMoved:false};
 
 function runCellsAgent(){
   const work = document.getElementById("cellwork");
@@ -1312,17 +1312,17 @@ function runCellsAgent(){
     trowDone(rows[0], ((ab.byteLength/1024/1024).toFixed(1)) + " MB real cell deposit (SPACEc run)");
     const N = Math.floor(ab.byteLength / 13);
     const u16 = new Uint16Array(ab, 0, N*5), u8 = new Uint8Array(ab);
-    const xs = new Float32Array(N), ys = new Float32Array(N), ty = new Uint8Array(N);
+    const xs = new Float32Array(N), ys = new Float32Array(N), zs = new Float32Array(N), ty = new Uint8Array(N);
     for (let i = 0; i < N; i++){
-      xs[i] = u16[i*5]/65535*2 - 1; ys[i] = u16[i*5+1]/65535*2 - 1; ty[i] = u8[i*13+10];
+      xs[i] = u16[i*5]/65535*2 - 1; ys[i] = u16[i*5+1]/65535*2 - 1; zs[i] = u16[i*5+2]/65535*2 - 1; ty[i] = u8[i*13+10];
     }
     trowDone(rows[1], N.toLocaleString() + " cells, embedding coordinates decoded");
     return fetch("cells_meta.json").then(r => r.json()).then(meta => {
-      CELLS = {n:N, xs, ys, ty, meta, revealed:new Array(meta.types.length).fill(false), solo:-1};
+      CELLS = {n:N, xs, ys, zs, ty, meta, revealed:new Array(meta.types.length).fill(false), solo:-1};
       trowDone(rows[2], meta.types.length + " cell types, " + N.toLocaleString() + " cells, labels agent-assigned");
       stop((performance.now()-t0)/1000);
       document.getElementById("cellstats").innerHTML =
-        "<span><b>" + N.toLocaleString() + "</b> cells</span><span><b>" + meta.types.length + "</b> cell types</span><span><b>real</b> coordinates, real counts</span>";
+        "<span><b>" + N.toLocaleString() + "</b> cells</span><span><b>" + meta.types.length + "</b> cell types</span><span><b>real</b> 3-D UMAP, real counts</span>";
       buildCellLegend();
       startCellLoop();
       materializeTypes();
@@ -1336,12 +1336,12 @@ function materializeTypes(){
   (function next(){
     if (i >= meta.types.length){
       const r = trowAdd(document.getElementById("celltree"), "Run materialized");
-      trowDone(r, "120,001 cells live; drag to fly");
+      trowDone(r, "120,001 cells live; drag to rotate");
       return;
     }
     CELLS.revealed[i] = true;
     const r = trowAdd(document.getElementById("celltree"), "Cluster: " + meta.types[i]);
-    trowDone(r, (meta.counts[meta.types[i]]||0).toLocaleString() + " cells");
+    trowDone(r, meta.types[i] + " \u2014 " + (meta.counts[meta.types[i]]||0).toLocaleString() + " cells");
     i++; setTimeout(next, 380);
   })();
 }
@@ -1368,33 +1368,25 @@ function startCellLoop(){
   const ctx = cv.getContext("2d");
   // camera interactions
   let drag = null;
-  cv.addEventListener("mousedown", e => { drag = {x:e.clientX, y:e.clientY, cx:cam.x, cy:cam.y}; cv.classList.add("grabbing"); });
+  cv.addEventListener("mousedown", e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch}; cam.dragMoved = true; cv.classList.add("grabbing"); });
   window.addEventListener("mousemove", e => {
     if (!drag) return;
-    const s = viewScale(cv);
-    cam.x = drag.cx - (e.clientX - drag.x) / s;
-    cam.y = drag.cy - (e.clientY - drag.y) / s;
+    cam.yaw = drag.yaw + (e.clientX - drag.x) * 0.006;
+    cam.pitch = Math.max(-1.4, Math.min(1.4, drag.pitch + (e.clientY - drag.y) * 0.006));
   });
   window.addEventListener("mouseup", () => { drag = null; cv.classList.remove("grabbing"); });
   cv.addEventListener("wheel", e => {
     e.preventDefault();
-    const rect = cv.getBoundingClientRect();
-    const s = viewScale(cv);
-    const mx = (e.clientX - rect.left - cv.clientWidth/2) / s + cam.x;
-    const my = (e.clientY - rect.top - cv.clientHeight/2) / s + cam.y;
-    cam.z = Math.min(40, Math.max(0.35, cam.z * (e.deltaY < 0 ? 1.12 : 0.89)));
-    const s2 = viewScale(cv);
-    cam.x = mx - (e.clientX - rect.left - cv.clientWidth/2) / s2;
-    cam.y = my - (e.clientY - rect.top - cv.clientHeight/2) / s2;
+    cam.z = Math.min(12, Math.max(0.35, cam.z * (e.deltaY < 0 ? 1.12 : 0.89)));
   }, {passive:false});
   // touch pan
   let tdrag = null;
-  cv.addEventListener("touchstart", e => { const t = e.touches[0]; tdrag = {x:t.clientX, y:t.clientY, cx:cam.x, cy:cam.y}; }, {passive:true});
+  cv.addEventListener("touchstart", e => { const t = e.touches[0]; tdrag = {x:t.clientX, y:t.clientY, yaw:cam.yaw, pitch:cam.pitch}; cam.dragMoved = true; }, {passive:true});
   cv.addEventListener("touchmove", e => {
     if (!tdrag) return; e.preventDefault();
-    const t = e.touches[0]; const s = viewScale(cv);
-    cam.x = tdrag.cx - (t.clientX - tdrag.x) / s;
-    cam.y = tdrag.cy - (t.clientY - tdrag.y) / s;
+    const t = e.touches[0];
+    cam.yaw = tdrag.yaw + (t.clientX - tdrag.x) * 0.006;
+    cam.pitch = Math.max(-1.4, Math.min(1.4, tdrag.pitch + (t.clientY - tdrag.y) * 0.006));
   }, {passive:false});
   cv.addEventListener("touchend", () => tdrag = null);
 
@@ -1406,24 +1398,31 @@ function startCellLoop(){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (CELLS){
+      if (!drag && !tdrag) cam.yaw += 0.0022;
       const s = viewScale(cv);
-      const ps = Math.max(1, Math.min(3.2, 1.1 * Math.sqrt(cam.z)));
-      const n = CELLS.n, xs = CELLS.xs, ys = CELLS.ys, ty = CELLS.ty;
+      const ps = Math.max(0.9, Math.min(3.2, 1.05 * Math.sqrt(cam.z)));
+      const n = CELLS.n, xs = CELLS.xs, ys = CELLS.ys, zs = CELLS.zs, ty = CELLS.ty;
       const meta = CELLS.meta, solo = CELLS.solo;
-      const cx = W/2 - cam.x*s, cy = H/2 - cam.y*s;
-      const breathe = cam.z > 2.5 ? 0 : 0.35;
-      const tt = t * 0.0012;
+      const cx = W/2, cyc = H/2;
+      const cyw = Math.cos(cam.yaw), syw = Math.sin(cam.yaw);
+      const cpt = Math.cos(cam.pitch), spt = Math.sin(cam.pitch);
+      const F = 2.7;
       for (let k = 0; k < meta.types.length; k++){
         if (!CELLS.revealed[k]) continue;
         ctx.fillStyle = CELL_COLORS[k % CELL_COLORS.length];
-        ctx.globalAlpha = (solo === -1 || solo === k) ? 0.85 : 0.05;
+        ctx.globalAlpha = (solo === -1 || solo === k) ? 0.8 : 0.05;
         ctx.beginPath();
         for (let i = 0; i < n; i++){
           if (ty[i] !== k) continue;
-          const wob = breathe ? Math.sin(tt + i*0.37) * breathe / s : 0;
-          const px = cx + xs[i]*s + wob*s*0.02, py = cy + ys[i]*s;
+          const X = xs[i]*cyw + zs[i]*syw;
+          let Z = -xs[i]*syw + zs[i]*cyw;
+          const Y = ys[i]*cpt - Z*spt;
+          Z = ys[i]*spt + Z*cpt;
+          const pers = F/(F + Z);
+          const px = cx + X*s*pers, py = cyc + Y*s*pers;
           if (px < -4 || px > W+4 || py < -4 || py > H+4) continue;
-          ctx.rect(px, py, ps, ps);
+          const r = ps*pers;
+          ctx.rect(px, py, r, r);
         }
         ctx.fill();
       }
@@ -1433,7 +1432,7 @@ function startCellLoop(){
   }
   requestAnimationFrame(frame);
 }
-function viewScale(cv){ return Math.min(cv.clientWidth, cv.clientHeight) / 2.15 * cam.z; }
+function viewScale(cv){ return Math.min(cv.clientWidth, cv.clientHeight) / 2.9 * cam.z; }
 </script>
 </body>
 </html>
