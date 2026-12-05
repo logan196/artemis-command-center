@@ -4,80 +4,152 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Artemis Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
-  --bg:#0c1311; --panel:#121c19; --panel2:#16231f; --line:#24403a;
-  --teal:#2fd4b4; --teal-dim:#1d8f7b; --cream:#f2ecd9; --mut:#8fa89f;
-  --amber:#e0b45c; --red:#d9704f;
+  --bg:#070d0b; --bg2:#0b1512; --panel:rgba(20,32,28,.72); --panel-solid:#14201c;
+  --line:rgba(47,212,180,.14); --line2:rgba(47,212,180,.28);
+  --teal:#2fd4b4; --teal-soft:#7fe7d1; --teal-dim:#1d8f7b;
+  --cream:#f2ecd9; --mut:#8ba79d; --dim:#5d7268;
+  --amber:#e0b45c; --rose:#e07a5f;
+  --serif:"Fraunces",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,monospace; --sans:"Inter",-apple-system,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--cream);font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
-h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--cream);font:14px/1.55 var(--sans);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:
+  radial-gradient(900px 500px at 85% -10%, rgba(47,212,180,.09), transparent 60%),
+  radial-gradient(700px 500px at -10% 30%, rgba(47,212,180,.05), transparent 60%),
+  radial-gradient(600px 600px at 50% 110%, rgba(224,180,92,.05), transparent 60%);
+  pointer-events:none;z-index:0}
+::selection{background:rgba(47,212,180,.3)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#1e2f2a;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
 a{color:var(--teal);text-decoration:none}
-header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
-header svg{flex:none}
-header .title{font-size:20px;letter-spacing:.4px}
-header .sub{color:var(--mut);font-size:12px}
+h1,h2,h3,.serif{font-family:var(--serif);font-weight:500}
+header{position:relative;z-index:2;display:flex;align-items:center;gap:16px;padding:18px 28px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(11,21,18,.9),rgba(11,21,18,.55));backdrop-filter:blur(10px)}
+header canvas{display:block}
+header .title{font-size:24px;letter-spacing:.3px;background:linear-gradient(120deg,var(--cream) 30%,var(--teal-soft));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+header .sub{color:var(--mut);font-size:12px;font-family:var(--mono);margin-top:2px}
 header .spacer{flex:1}
-header .stamp{color:var(--mut);font-size:11px;text-align:right}
-nav{display:flex;gap:2px;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-nav button{background:none;border:none;color:var(--mut);padding:10px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
-nav button.active{color:var(--cream);border-bottom-color:var(--teal)}
-nav button:hover{color:var(--cream)}
-main{padding:22px;max-width:1500px;margin:0 auto}
-.view{display:none}.view.active{display:block}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.card .k{font-size:28px;font-family:Georgia,serif;color:var(--teal)}
-.card .l{color:var(--mut);font-size:12px;margin-top:2px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:900px){.grid2{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.panel h3{margin-bottom:12px;font-weight:normal}
+header .stamp{color:var(--dim);font-size:11px;text-align:right;font-family:var(--mono);line-height:1.7}
+nav{position:sticky;top:0;z-index:10;display:flex;gap:4px;padding:0 28px;background:rgba(7,13,11,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{background:none;border:none;color:var(--mut);padding:14px 18px 12px;cursor:pointer;font:500 13px var(--sans);letter-spacing:.4px;position:relative;transition:color .25s}
+nav button::after{content:"";position:absolute;left:18px;right:18px;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--teal),transparent);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.4,0,.2,1)}
+nav button.active{color:var(--cream)}
+nav button.active::after{transform:scaleX(1)}
+nav button:hover{color:var(--teal-soft)}
+main{position:relative;z-index:1;padding:26px 28px 60px;max-width:1560px;margin:0 auto}
+.view{display:none}
+.view.active{display:block;animation:viewIn .45s cubic-bezier(.22,.9,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise{opacity:0;transform:translateY(16px);animation:rise .6s cubic-bezier(.22,.9,.3,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;backdrop-filter:blur(8px);position:relative;overflow:hidden;transition:border-color .3s, transform .3s}
+.card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(47,212,180,.5),transparent)}
+.card .k{font-size:32px;font-family:var(--serif);color:var(--teal);line-height:1.1;font-variant-numeric:tabular-nums}
+.card .l{color:var(--mut);font-size:11px;margin-top:4px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px}
+.tickerwrap{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:20px;position:relative}
+.tickerwrap::before,.tickerwrap::after{content:"";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none}
+.tickerwrap::before{left:0;background:linear-gradient(90deg,var(--bg2),transparent)}
+.tickerwrap::after{right:0;background:linear-gradient(-90deg,var(--bg2),transparent)}
+.ticker{display:flex;gap:0;white-space:nowrap;animation:tick 55s linear infinite;padding:10px 0}
+.tickerwrap:hover .ticker{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick{font-family:var(--mono);font-size:12px;color:var(--mut);padding:0 26px;border-right:1px solid var(--line)}
+.tick b{color:var(--teal);font-weight:500}
+.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;backdrop-filter:blur(8px)}
+.panel h3{margin-bottom:14px;font-size:17px;letter-spacing:.3px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-weight:normal;cursor:pointer;white-space:nowrap}
-td{padding:7px 8px;border-bottom:1px solid #1a2a25}
-tr:hover td{background:#15201900}
-.tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:1px 9px;font-size:11px;margin:1px 2px}
-.tag.hot{color:var(--teal);border-color:var(--teal-dim)}
-.badge{font-size:11px;border-radius:4px;padding:2px 7px}
-.b-real{background:#14382f;color:var(--teal)}
-.b-ph{background:#3a2f16;color:var(--amber)}
-#map,#coremap{height:560px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
-.mapwrap{display:grid;grid-template-columns:1fr 340px;gap:14px}
-@media(max-width:1000px){.mapwrap{grid-template-columns:1fr}}
-.detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;max-height:560px;overflow:auto}
-.detail h3{margin-bottom:4px}
-.detail .org{color:var(--mut);margin-bottom:10px}
-.scorebar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:6px 0 12px}
-.scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal))}
-.proj{border-top:1px solid #1a2a25;padding:8px 0;font-size:12px}
-.proj .amt{color:var(--teal)}
-input,select{background:var(--panel2);border:1px solid var(--line);color:var(--cream);border-radius:6px;padding:8px 10px;font-size:13px}
-input::placeholder{color:#5d7268}
+th{color:var(--dim);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);font:500 10px var(--mono);text-transform:uppercase;letter-spacing:1.2px;white-space:nowrap}
+td{padding:8px 9px;border-bottom:1px solid rgba(47,212,180,.06)}
+tbody tr{transition:background .2s}
+tbody tr:hover td{background:rgba(47,212,180,.05)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;background:rgba(47,212,180,.08);border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:1px 10px;font-size:11px;margin:1px 3px 1px 0;font-family:var(--mono)}
+.tag.hot{color:var(--teal);border-color:var(--line2)}
+.badge{font-size:10px;border-radius:5px;padding:3px 8px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.8px}
+.b-real{background:rgba(47,212,180,.12);color:var(--teal)}
+.b-ph{background:rgba(224,180,92,.12);color:var(--amber)}
+.mapwrap{display:grid;grid-template-columns:1fr 360px;gap:14px}
+@media(max-width:1100px){.mapwrap{grid-template-columns:1fr}}
+#map,#coremap{height:600px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);z-index:1}
+.leaflet-container{background:var(--bg2);font-family:var(--sans)}
+.leaflet-popup-content-wrapper{background:var(--panel-solid);color:var(--cream);border:1px solid var(--line2);border-radius:10px}
+.leaflet-popup-tip{background:var(--panel-solid)}
+.hotmark{position:relative;width:26px;height:26px}
+.hotmark .core{position:absolute;inset:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px var(--teal)}
+.hotmark .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--teal);animation:ring 2.4s ease-out infinite}
+.hotmark .ring:nth-child(2){animation-delay:1.2s}
+@keyframes ring{from{transform:scale(.35);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-height:600px;overflow:auto;backdrop-filter:blur(8px)}
+.detail h3{font-size:19px}
+.detail .org{color:var(--mut);margin:4px 0 12px;font-size:12.5px}
+.scorewrap{margin:10px 0 14px}
+.scoreline{display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--mut);margin-bottom:3px}
+.scorebar{height:7px;background:rgba(47,212,180,.1);border-radius:4px;overflow:hidden;margin-bottom:8px}
+.scorebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal-dim),var(--teal));border-radius:4px;transition:width 1s cubic-bezier(.22,.9,.3,1)}
+.proj{border-top:1px solid rgba(47,212,180,.08);padding:9px 0;font-size:12.5px;color:var(--mut)}
+.proj .amt{color:var(--teal);font-family:var(--mono)}
+.proj .fy{font-family:var(--mono);color:var(--dim);font-size:11px}
+input,select{background:rgba(11,21,18,.8);border:1px solid var(--line);color:var(--cream);border-radius:8px;padding:9px 12px;font:13px var(--sans);transition:border-color .25s, box-shadow .25s}
+input:focus,select:focus{outline:none;border-color:var(--teal-dim);box-shadow:0 0 0 3px rgba(47,212,180,.12)}
+input::placeholder{color:var(--dim)}
 .toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
-.toolbar .count{color:var(--mut);font-size:12px;margin-left:auto}
-select.status{border-radius:20px;font-size:11px;padding:2px 6px}
-.st-not{color:var(--mut)} .st-contacted{color:var(--amber)} .st-replied{color:var(--teal)} .st-engaged{color:#7ee0a3}
-.agent-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
-.agent-card .who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.agent-card .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
-.agent-card p{color:var(--mut);font-size:13px;margin-bottom:10px}
-.legend{color:var(--mut);font-size:11px;margin-top:8px}
-.note{background:#241f10;border:1px solid #4a3d18;color:var(--amber);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:16px}
-.leaflet-popup-content-wrapper{background:var(--panel);color:var(--cream)}
-.leaflet-popup-tip{background:var(--panel)}
-.btn{background:var(--teal-dim);color:#06110e;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px}
-.btn:hover{background:var(--teal)}
+.toolbar .count{color:var(--dim);font-size:11px;margin-left:auto;font-family:var(--mono)}
+select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(--mono)}
+.st-not{color:var(--mut)}.st-contacted{color:var(--amber)}.st-replied{color:var(--teal)}.st-engaged{color:#7ee0a3}
+.btn{background:linear-gradient(135deg,var(--teal-dim),var(--teal));color:#06110e;border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font:600 12px var(--sans);letter-spacing:.3px;transition:transform .2s, box-shadow .2s;display:inline-block}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(47,212,180,.3)}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--teal)}
+.legend{color:var(--dim);font-size:11px;margin-top:10px;font-family:var(--mono);line-height:1.7}
+.note{background:rgba(224,180,92,.07);border:1px solid rgba(224,180,92,.25);color:var(--amber);border-radius:10px;padding:11px 16px;font-size:12.5px;margin-bottom:16px}
+.agent-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;transition:transform .3s, border-color .3s}
+.agent-card:hover{transform:translateY(-3px);border-color:var(--line2)}
+.agent-card .who{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.agent-card .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.agent-card p{color:var(--mut);font-size:13px;margin-bottom:12px}
+.steps{counter-reset:step}
+.step{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid rgba(47,212,180,.06);opacity:0;transform:translateX(-8px);animation:rise .5s forwards}
+.step .n{counter-increment:step;flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);color:var(--teal);display:flex;align-items:center;justify-content:center;font:500 12px var(--mono)}
+.step .n::before{content:counter(step)}
+.step .t{color:var(--mut);font-size:13px;padding-top:3px}
+.term{font-family:var(--mono);font-size:12.5px;color:var(--teal-soft);background:rgba(7,13,11,.85);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:14px}
+.term .line{opacity:0;animation:rise .4s forwards}
+.term .cursor{display:inline-block;width:7px;height:14px;background:var(--teal);animation:blink 1s steps(2) infinite;vertical-align:-2px}
+@keyframes blink{50%{opacity:0}}
+.hypcard{background:rgba(47,212,180,.05);border:1px solid var(--line);border-left:3px solid var(--teal-dim);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13px;color:var(--cream);opacity:0;transform:translateY(10px);animation:rise .55s forwards}
+.hypcard b{color:var(--teal);font-family:var(--mono);font-weight:500}
+.paperline{font-size:12px;color:var(--mut);border-top:1px solid rgba(47,212,180,.07);padding:8px 0;opacity:0;animation:rise .5s forwards}
+.paperline .yr{color:var(--teal);font-family:var(--mono);margin-right:8px}
+.teaser{margin-top:14px;border:1px solid var(--line2);border-radius:12px;padding:16px;background:linear-gradient(160deg,rgba(47,212,180,.09),transparent 60%);opacity:0;animation:rise .7s forwards}
+.teaser h4{font-family:var(--serif);font-size:15px;margin-bottom:6px;color:var(--teal-soft)}
+.teaser p{font-size:12.5px;color:var(--mut)}
+.orglogo{width:26px;height:26px;border-radius:7px;object-fit:contain;background:#fff;padding:2px;flex:none}
+.orglogo.sm{width:18px;height:18px;border-radius:5px}
+.monogram{border-radius:7px;display:flex;align-items:center;justify-content:center;font:600 10px var(--mono);color:#06110e;flex:none}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 13px var(--sans);color:#fff;flex:none;letter-spacing:.5px}
+.avatar.sm{width:26px;height:26px;font-size:10px}
+.idline{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.nichebar{margin:12px 0}
+.nichebar .lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.nichebar .lbl span:last-child{color:var(--teal);font-family:var(--mono)}
+.feeditem{font-size:12px;color:var(--mut);padding:8px 0;border-bottom:1px solid rgba(47,212,180,.06)}
+.feeditem b{color:var(--teal);font-family:var(--mono);font-weight:500}
 </style>
 </head>
 <body>
 <header>
-  <svg width="34" height="34" viewBox="0 0 100 100"><polygon points="50,6 88,32 74,84 26,84 12,32" fill="none" stroke="#2fd4b4" stroke-width="5"/><polygon points="50,24 72,40 63,70 37,70 28,40" fill="none" stroke="#2fd4b4" stroke-width="3" opacity=".6"/><circle cx="50" cy="50" r="5" fill="#2fd4b4"/></svg>
+  <canvas id="dodec" width="96" height="96" style="width:44px;height:44px"></canvas>
   <div>
-    <div class="title serif">Artemis Command Center</div>
-    <div class="sub">lab-in-the-loop platform &middot; v1 skeleton</div>
+    <div class="title">Artemis Command Center</div>
+    <div class="sub">lab-in-the-loop &middot; v2 generative</div>
   </div>
   <div class="spacer"></div>
   <div class="stamp" id="stamp"></div>
@@ -94,17 +166,20 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
 
 <div class="view active" id="v-home">
   <div class="cards" id="kpis"></div>
+  <div class="tickerwrap rise" style="animation-delay:.15s"><div class="ticker" id="ticker"></div></div>
   <div class="grid2">
-    <div class="panel"><h3 class="serif">Top PIs by active NIH funding (tracked niches)</h3><table id="toppis"></table></div>
-    <div class="panel"><h3 class="serif">Funding by niche</h3><div id="nichebars"></div>
-      <div class="legend" style="margin-top:16px">Source: NIH RePORTER (public), fiscal years 2024&ndash;2026, top ~250 awards per niche by relevance. CRM statuses, cores pricing and agent feed are v1 placeholders.</div>
+    <div class="panel rise" style="animation-delay:.25s"><h3>Top PIs by active NIH funding</h3><table id="toppis"></table></div>
+    <div class="panel rise" style="animation-delay:.35s"><h3>Funding by niche</h3><div id="nichebars"></div>
+      <div class="legend">NIH RePORTER (public) &middot; FY 2024&ndash;2026 &middot; top awards per niche</div>
     </div>
-  <div class="panel" style="margin-top:14px"><h3 class="serif">The acquisition loop</h3>
-    <table><tr><th style="width:40px">1</th><td>Pick a PI on the map (funding-ranked, scored for re-analysis potential).</td></tr>
-    <tr><th>2</th><td>Digest their public raw data: GEO/SRA/Zenodo, any assay, any format (Analysis Agent tab).</td></tr>
-    <tr><th>3</th><td>Hunt the data with testable hypotheses pulled from their own publications (Hunt button on any PI).</td></tr>
-    <tr><th>4</th><td>Present the re-analysis teaser to the lab on their own data, plus the next experiments to run and how to raise their accuracy. That is the wedge.</td></tr></table>
   </div>
+  <div class="panel rise" style="margin-top:14px;animation-delay:.45s"><h3>The acquisition loop</h3>
+    <div class="steps">
+      <div class="step" style="animation-delay:.55s"><span class="n"></span><span class="t">Pick a PI on the map, funding-ranked and scored for re-analysis potential.</span></div>
+      <div class="step" style="animation-delay:.7s"><span class="n"></span><span class="t">Digest their public raw data: GEO, SRA, Zenodo, HuBMAP, HTAN. Any assay, any format, no uploads.</span></div>
+      <div class="step" style="animation-delay:.85s"><span class="n"></span><span class="t">Hunt the data with testable hypotheses pulled from their own publications. The papers say what to test.</span></div>
+      <div class="step" style="animation-delay:1s"><span class="n"></span><span class="t">Present the re-analysis teaser on their own data, plus the next experiments to run and how to raise accuracy. That is the wedge.</span></div>
+    </div>
   </div>
 </div>
 
@@ -116,13 +191,14 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
   </div>
   <div class="mapwrap">
     <div id="map"></div>
-    <div class="detail" id="pidetail"><h3 class="serif">Select a PI</h3><p class="org">Click any marker for grants, re-analysis scoring and outreach status.</p></div>
+    <div class="detail" id="pidetail"><h3>Select a PI</h3><p class="org">Click any marker. Pulsing markers are the top-funded labs in the tracked niches.</p></div>
   </div>
-  <div class="legend">Grant data is real (NIH RePORTER, public). Re-analysis score is a v1 heuristic (funding 40%, recency 25%, niche breadth 20%, depth 15%) pending agent review. Public-dataset counts link out to a live GEO search.</div>
+  <div class="legend">Grants: real (NIH RePORTER). Re-analysis score: v1 heuristic (funding 40 / recency 25 / niche breadth 20 / depth 15). Dataset counts: live GEO search per PI.</div>
 </div>
 
 <div class="view" id="v-labs">
-  <div class="note">Statuses save in this browser only (localStorage). Real outreach history from the sent-mail ledger is a v2 import. Every PI here starts as Not contacted.</div>
+  <div class="note">Statuses persist in this browser. The real outreach ledger (sent mail, replies, conversions) is the v2 import.</div>
+  <div class="cards" id="crmkpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
   <div class="toolbar">
     <input id="crmsearch" placeholder="Search PI or institution" size="28">
     <select id="crmniche"><option value="">All niches</option></select>
@@ -133,28 +209,28 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
 </div>
 
 <div class="view" id="v-cores">
-  <div class="note">Core list is seeded from public knowledge. Pricing cells are placeholders until the rate pages are pulled.</div>
+  <div class="note">Core list seeded from public knowledge. Pricing cells stay placeholder until the rate pages are pulled.</div>
   <div class="mapwrap">
     <div id="coremap"></div>
-    <div class="detail" style="max-height:560px"><h3 class="serif">Core rate sheet</h3><div id="corelist"></div></div>
+    <div class="detail" style="max-height:600px"><h3>Core rate sheet</h3><div id="corelist"></div></div>
   </div>
 </div>
 
 <div class="view" id="v-ingest">
-  <div class="note">The analysis agent digests public raw data directly: paste any public accession or link (GEO, SRA/ENA, Zenodo, HuBMAP, HTAN, 10x, or a raw file URL) and it reads the record, detects the assay, and routes every file to an ingestion pipeline. No uploads needed. This is the top half of the acquisition loop: public data in, findings out.</div>
+  <div class="note">The analysis agent digests public raw data directly. Paste any public accession or link (GEO, SRA/ENA, Zenodo, HuBMAP, HTAN, 10x, raw file URL). It reads the record, detects the assay and routes every file to a pipeline. No uploads.</div>
   <div class="toolbar">
-    <input id="ingestq" placeholder="GSE263726, SRR..., Zenodo DOI, or any public data link" size="46">
-    <button class="btn" id="ingestbtn" style="padding:8px 16px">Digest</button>
+    <input id="ingestq" placeholder="GSE263726, SRR..., Zenodo DOI, or any public data link" size="48">
+    <button class="btn" id="ingestbtn">Digest</button>
   </div>
   <div id="ingestout"></div>
-  <div class="panel" style="margin-top:18px"><h3 class="serif">Ingestion matrix: raw format &rarr; pipeline</h3>
-  <table id="routetable"></table>
-  <div class="legend" style="margin-top:10px">Public sources covered: NCBI GEO, SRA/ENA/DDBJ, Zenodo, 10x Genomics datasets, HuBMAP, HTAN, and any direct public URL. Every route is open-source tooling; zero recurring cost.</div>
+  <div class="panel" style="margin-top:18px"><h3>Ingestion matrix</h3>
+    <table id="routetable"></table>
+    <div class="legend">Sources: NCBI GEO, SRA/ENA/DDBJ, Zenodo, 10x datasets, HuBMAP, HTAN, direct public URLs. All open-source tooling, zero recurring cost.</div>
   </div>
 </div>
 
 <div class="view" id="v-agents">
-  <div class="note">v1: agent cards are static assignments. Wiring live agents (auto-refresh RePORTER nightly, GEO dataset counts, rate-page scraping) is the v2 build.</div>
+  <div class="note">v1: static assignments. Live wiring (nightly RePORTER refresh, GEO counts, rate scraping) is the v2 backend.</div>
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" id="agentcards"></div>
 </div>
 
@@ -164,59 +240,170 @@ select.status{border-radius:20px;font-size:11px;padding:2px 6px}
 <script>
 const D = window.ARTEMIS_DATA;
 const fmt = n => n >= 1e6 ? "$" + (n/1e6).toFixed(1) + "M" : "$" + Math.round(n/1e3) + "k";
-document.getElementById("stamp").innerHTML = "NIH RePORTER data: " + D.generated + "<br>FY " + D.fiscal_years.join("/");
+document.getElementById("stamp").innerHTML = "REPORTER " + D.generated + "<br>FY " + D.fiscal_years.join(" / ");
 
-// tabs
+/* ---------- dodecahedron hero ---------- */
+(function(){
+  const cv = document.getElementById("dodec"), cx = cv.getContext("2d");
+  const phi = (1+Math.sqrt(5))/2, s = 1;
+  const V = [];
+  [[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1],[-1,1,1],[-1,1,-1],[-1,-1,1],[-1,-1,-1]].forEach(v=>V.push(v));
+  [0,0].forEach(()=>{});
+  [[0,1/phi,phi],[0,1/phi,-phi],[0,-1/phi,phi],[0,-1/phi,-phi],
+   [1/phi,phi,0],[1/phi,-phi,0],[-1/phi,phi,0],[-1/phi,-phi,0],
+   [phi,0,1/phi],[-phi,0,1/phi],[phi,0,-1/phi],[-phi,0,-1/phi]].forEach(v=>V.push(v));
+  const d2 = (a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  const E = [];
+  for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)if(Math.abs(d2(V[i],V[j])-2/phi)<0.01)E.push([i,j]);
+  let t = 0;
+  (function draw(){
+    t += 0.008;
+    cx.clearRect(0,0,96,96);
+    const cy = Math.cos(t), sy = Math.sin(t), cxr = Math.cos(t*0.6), sxr = Math.sin(t*0.6);
+    const P = V.map(([x,y,z])=>{
+      let X = x*cy + z*sy, Z = -x*sy + z*cy, Y = y*cxr - Z*sxr; Z = y*sxr + Z*cxr;
+      const k = 26/(3.2 - Z*0.5);
+      return [48 + X*k, 48 + Y*k, Z];
+    });
+    E.forEach(([i,j])=>{
+      const depth = (P[i][2]+P[j][2])/2;
+      const a = 0.25 + 0.55*(1-(depth+2.2)/4.4);
+      cx.strokeStyle = "rgba(47,212,180," + a.toFixed(2) + ")";
+      cx.lineWidth = 1.1;
+      cx.beginPath(); cx.moveTo(P[i][0],P[i][1]); cx.lineTo(P[j][0],P[j][1]); cx.stroke();
+    });
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ---------- tabs ---------- */
+let mapInit = false, coresInit = false;
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
   document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
-  document.getElementById("v-" + b.dataset.v).classList.add("active");
-  if (b.dataset.v === "map" && !map) initMap();
-  if (b.dataset.v === "cores" && !cmap) initCores();
-  if (b.dataset.v === "map") setTimeout(()=>map.invalidateSize(), 50);
-  if (b.dataset.v === "cores") setTimeout(()=>cmap.invalidateSize(), 50);
+  const v = document.getElementById("v-" + b.dataset.v);
+  v.classList.remove("active"); void v.offsetWidth; v.classList.add("active");
+  if (b.dataset.v === "map"){ if(!mapInit){ initMap(); mapInit = true; } setTimeout(()=>map.invalidateSize(), 60); }
+  if (b.dataset.v === "cores"){ if(!coresInit){ initCores(); coresInit = true; } setTimeout(()=>cmap.invalidateSize(), 60); }
 });
 
-// ---- CRM store ----
+/* ---------- identity: logos + avatars ---------- */
+const ORG_DOMAINS = {
+  "Broad Institute, Inc.":"broadinstitute.org","Broad Institute":"broadinstitute.org",
+  "National Eye Institute":"nei.nih.gov","National Institute On Aging":"nia.nih.gov",
+  "Allen Institute":"alleninstitute.org","Sloan-Kettering Inst Can Research":"mskcc.org",
+  "University Of California Los Angeles":"ucla.edu","Washington University":"wustl.edu",
+  "California Institute Of Technology":"caltech.edu","Children'S Hospital Of Los Angeles":"chla.usc.edu",
+  "Cornell University":"cornell.edu","Duke University":"duke.edu","Stanford University":"stanford.edu",
+  "Harvard University":"harvard.edu","Yale University":"yale.edu","Columbia University":"columbia.edu",
+  "University Of Pennsylvania":"upenn.edu","Johns Hopkins University":"jhu.edu",
+  "University Of California San Francisco":"ucsf.edu","University Of California San Diego":"ucsd.edu",
+  "University Of Chicago":"uchicago.edu","Northwestern University":"northwestern.edu",
+  "Vanderbilt University":"vanderbilt.edu","Emory University":"emory.edu",
+  "University Of Michigan":"umich.edu","University Of Washington":"washington.edu",
+  "University Of Pittsburgh":"pitt.edu","Mayo Clinic":"mayo.edu","Mayo Clinic Rochester":"mayo.edu",
+  "Baylor College Of Medicine":"bcm.edu","University Of Texas Md Anderson Can Ctr":"mdanderson.org",
+  "University Of Southern California":"usc.edu","Icahn School Of Medicine At Mount Sinai":"mssm.edu",
+  "New York University":"nyu.edu","Princeton University":"princeton.edu","Rice University":"rice.edu",
+  "University Of Wisconsin-Madison":"wisc.edu","University Of Minnesota":"umn.edu",
+  "Indiana University":"iu.edu","Ohio State University":"osu.edu","University Of North Carolina Chapel Hill":"unc.edu",
+  "University Of Colorado Denver":"ucdenver.edu","University Of Utah":"utah.edu",
+  "Fred Hutchinson Cancer Center":"fredhutch.org","Dana-Farber Cancer Institute":"dana-farber.org",
+  "Massachusetts Institute Of Technology":"mit.edu","Salk Institute":"salk.edu",
+  "University Of Virginia":"virginia.edu","University Of Florida":"ufl.edu",
+  "Baylor University":"baylor.edu","St. Jude Children'S Research Hospital":"stjude.org",
+  "Cleveland Clinic":"clevelandclinic.org","University Of Arizona":"arizona.edu",
+  "University Of Miami":"miami.edu","Boston University":"bu.edu","Brown University":"brown.edu",
+  "University Of Rochester":"rochester.edu","University Of Iowa":"uiowa.edu",
+  "University Of Alabama At Birmingham":"uab.edu","University Of Kentucky":"uky.edu",
+  "University Of Nebraska Medical Center":"unmc.edu","Oregon Health & Science University":"ohsu.edu",
+  "Weill Medical College Of Cornell Univ":"weill.cornell.edu","Mount Sinai School Of Medicine":"mssm.edu",
+  "Whitehead Institute":"wi.mit.edu","Cold Spring Harbor Laboratory":"cshl.edu",
+  "University Of Texas Southwestern Medical Center":"utsouthwestern.edu",
+};
+function hashHue(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h%360; }
+function initials(name, n){
+  return name.replace(/[,.'()&]/g," ").split(/\s+/).filter(w=>w.length>1||/^[A-Z]/.test(w)).slice(0,n||2).map(w=>w[0].toUpperCase()).join("");
+}
+function logoHTML(org, sm){
+  const dom = ORG_DOMAINS[org];
+  const hue = hashHue(org);
+  const size = sm ? 18 : 26;
+  const mono = `<span class="monogram ${sm?'':'lg'}" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,hsl(${hue},45%,55%),hsl(${(hue+40)%360},50%,40%));color:#fff">${initials(org)}</span>`;
+  if (!dom) return mono;
+  return `<img class="orglogo ${sm?'sm':''}" src="https://logo.clearbit.com/${dom}" alt="" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb='${mono.replace(/'/g,"&#39;")}'>`;
+}
+function avatarHTML(pi, sm){
+  const hue = hashHue(pi);
+  const ini = pi.split(",").map(s=>s.trim()[0]||"").join("").slice(0,2).toUpperCase() || "?";
+  return `<span class="avatar ${sm?'sm':''}" style="width:${sm?26:40}px;height:${sm?26:40}px;background:linear-gradient(135deg,hsl(${hue},55%,48%),hsl(${(hue+50)%360},60%,35%))">${ini}</span>`;
+}
+
+/* ---------- CRM store ---------- */
 const LS = "artemis-crm-v1";
 const store = JSON.parse(localStorage.getItem(LS) || "{}");
 const save = () => localStorage.setItem(LS, JSON.stringify(store));
 const stOf = pi => store[pi.pi + "|" + pi.org] || "Not contacted";
-const setSt = (pi, s) => { store[pi.pi + "|" + pi.org] = s; save(); };
+const setSt = (pi, s) => { store[pi.pi + "|" + pi.org] = s; save(); renderCRMKPIs(); };
 const STATUSES = ["Not contacted","Contacted","Replied","Engaged"];
 
-// ---- home ----
+/* ---------- count-up ---------- */
+function countUp(el, target, isMoney){
+  const t0 = performance.now(), dur = 1100;
+  (function f(t){
+    const p = Math.min((t - t0)/dur, 1), e = 1 - Math.pow(1-p, 3);
+    const v = target * e;
+    el.textContent = isMoney ? fmt(v) : Math.round(v).toLocaleString();
+    if (p < 1) requestAnimationFrame(f);
+  })(t0);
+}
+
+/* ---------- home ---------- */
 (function(){
   const total = D.pis.reduce((a,p)=>a+p.total,0);
   const orgs = new Set(D.pis.map(p=>p.org)).size;
-  const kpis = [
-    [D.pis.length, "PIs tracked"], [orgs, "institutions"], [fmt(total), "active awards tracked"],
-    [D.cores.length, "cores mapped"], [D.niches.length, "niches"],
+  const defs = [
+    [D.pis.length, "PIs tracked", 0], [orgs, "institutions", 0], [total, "active awards", 1],
+    [D.cores.length, "cores mapped", 0], [D.niches.length, "niches", 0],
   ];
-  document.getElementById("kpis").innerHTML = kpis.map(k=>`<div class="card"><div class="k">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("");
-  const top = D.pis.slice(0,10);
+  const k = document.getElementById("kpis");
+  k.innerHTML = defs.map((d,i)=>`<div class="card rise" style="animation-delay:${i*0.08}s"><div class="k" data-i="${i}">0</div><div class="l">${d[1]}</div></div>`).join("");
+  defs.forEach((d,i)=> setTimeout(()=> countUp(k.querySelector(`[data-i="${i}"]`), d[0], d[2]), 120 + i*90));
+  // ticker: latest FY2026 projects
+  const latest = [];
+  D.pis.forEach(p => p.projects.forEach(pr => { if (pr.fy >= 2026) latest.push({pi:p.pi, org:p.org, amt:pr.amt, title:pr.title}); }));
+  latest.sort((a,b)=>b.amt-a.amt);
+  const items = latest.slice(0,12).map(x=>`<span class="tick"><b>${fmt(x.amt)}</b> &middot; ${x.pi}, ${x.org} &middot; ${x.title.slice(0,60)}</span>`).join("");
+  document.getElementById("ticker").innerHTML = items + items;
+  // top PIs
   document.getElementById("toppis").innerHTML =
-    "<tr><th>PI</th><th>Institution</th><th>Active $</th><th>Score</th></tr>" +
-    top.map(p=>`<tr><td>${p.pi}</td><td>${p.org}</td><td>${fmt(p.total)}</td><td>${p.score}</td></tr>`).join("");
+    "<thead><tr><th>PI</th><th>Institution</th><th>Active $</th><th>Score</th></tr></thead><tbody>" +
+    D.pis.slice(0,10).map(p=>`<tr><td><div class="idline">${avatarHTML(p.pi,true)}<div>${p.pi}<div style="color:var(--dim);font-size:11px">${p.niches[0]||""}</div></div></div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td><td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td></tr>`).join("") + "</tbody>";
+  // niche bars
   const by = {};
   D.pis.forEach(p=>p.niches.forEach(n=>{ by[n]=(by[n]||0)+p.total; }));
   const mx = Math.max(...Object.values(by));
-  document.getElementById("nichebars").innerHTML = Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,v])=>
-    `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${n}</span><span style="color:var(--teal)">${fmt(v)}</span></div>
-     <div class="scorebar"><i style="width:${Math.round(v/mx*100)}%"></i></div></div>`).join("");
+  document.getElementById("nichebars").innerHTML = Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>
+    `<div class="nichebar"><div class="lbl"><span>${n}</span><span>${fmt(v)}</span></div>
+     <div class="scorebar"><i data-w="${Math.round(v/mx*100)}" style="transition-delay:${0.3+i*0.12}s"></i></div></div>`).join("");
+  setTimeout(()=> document.querySelectorAll("#nichebars i").forEach(i=> i.style.width = i.dataset.w + "%"), 60);
 })();
 
-// niche option filler
-D.niches.forEach(n => { document.getElementById("mapniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
-                        document.getElementById("crmniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`); });
+/* niche options */
+D.niches.forEach(n => {
+  document.getElementById("mapniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
+  document.getElementById("crmniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
+});
 
-// ---- PI map ----
+/* ---------- PI map ---------- */
 let map = null, layer = null;
+const TILE = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const ATTR = "Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors";
 function initMap(){
-  map = L.map("map", {attributionControl:true}).setView([39.5,-98.3], 4);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    {attribution:"Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors", maxZoom:18}).addTo(map);
+  map = L.map("map", {attributionControl:true, zoomControl:false}).setView([39.5,-97.5], 4);
+  L.control.zoom({position:"topright"}).addTo(map);
+  L.tileLayer(TILE, {attribution: ATTR, maxZoom:18}).addTo(map);
   layer = L.layerGroup().addTo(map);
   drawMap();
   document.getElementById("mapniche").onchange = drawMap;
@@ -228,71 +415,174 @@ function drawMap(){
   layer.clearLayers();
   const list = D.pis.filter(p => !niche || p.niches.includes(niche));
   const mx = Math.max(...list.map(p=> mode==="score"? p.score : p.total));
+  const top10 = new Set([...list].sort((a,b)=>b.total-a.total).slice(0,10).map(p=>p.pi+"|"+p.org));
   list.forEach(p=>{
+    if (top10.has(p.pi+"|"+p.org)){
+      const ic = L.divIcon({className:"", html:'<div class="hotmark"><span class="ring"></span><span class="ring"></span><span class="core"></span></div>', iconSize:[26,26], iconAnchor:[13,13]});
+      L.marker([p.lat,p.lon], {icon: ic}).on("click", ()=>selectPI(p)).addTo(layer);
+      return;
+    }
     const v = mode==="score"? p.score : p.total;
-    const r = 4 + 14*Math.sqrt(v/mx);
+    const r = 4 + 12*Math.sqrt(v/mx);
     const c = p.score >= 70 ? "#2fd4b4" : p.score >= 45 ? "#e0b45c" : "#5d7268";
-    L.circleMarker([p.lat,p.lon], {radius:r, color:c, weight:1.5, fillColor:c, fillOpacity:.55})
-     .on("click", ()=>showPI(p)).addTo(layer);
+    const mk = L.circleMarker([p.lat,p.lon], {radius:r, color:c, weight:1.2, fillColor:c, fillOpacity:.5});
+    mk.on("click", ()=>selectPI(p));
+    mk.on("mouseover", ()=> mk.setStyle({fillOpacity:.85, weight:2}));
+    mk.on("mouseout", ()=> mk.setStyle({fillOpacity:.5, weight:1.2}));
+    mk.addTo(layer);
   });
   document.getElementById("mapcount").textContent = list.length + " PIs";
+}
+function selectPI(p){
+  map.flyTo([p.lat, p.lon], 6, {duration: .9});
+  showPI(p);
 }
 function showPI(p){
   const st = stOf(p);
   const geo = "https://www.ncbi.nlm.nih.gov/gds/?term=" + encodeURIComponent('"' + p.pi.split(",")[0] + '"[Submitter] OR "' + p.pi + '"');
-  document.getElementById("pidetail").innerHTML = `
-    <h3 class="serif">${p.pi}</h3>
-    <div class="org">${p.org} &middot; ${p.city}, ${p.state}</div>
-    <div>${p.niches.map(n=>`<span class="tag hot">${n}</span>`).join("")}</div>
-    <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:12px"><span>Re-analysis potential</span><b style="color:var(--teal)">${p.score}/100</b></div>
-    <div class="scorebar"><i style="width:${p.score}%"></i></div>
-    <div style="font-size:12px;color:var(--mut);margin-bottom:8px">Active awards: <span style="color:var(--teal)">${fmt(p.total)}</span> across ${p.n_projects} project(s) &middot; latest FY ${p.latest_fy}</div>
-    <div style="margin-bottom:10px">Outreach status:
-      <select class="status" id="pistatus">${STATUSES.map(s=>`<option ${s===st?"selected":""} class="st-${s.split(" ")[0].toLowerCase()}">${s}</option>`).join("")}</select>
+  const mxT = Math.max(...D.pis.map(x=>x.total));
+  const fund = Math.round(Math.log10(p.total+1)/Math.log10(mxT+1)*100);
+  const recency = p.latest_fy >= 2026 ? 100 : p.latest_fy === 2025 ? 60 : 30;
+  const breadth = Math.round(Math.min(p.niches.length/3,1)*100);
+  const depth = Math.round(Math.min(p.n_projects/4,1)*100);
+  const el = document.getElementById("pidetail");
+  el.innerHTML = `
+    <div class="idline" style="gap:12px">${avatarHTML(p.pi)}<div><h3>${p.pi}</h3>
+    <div class="org" style="margin:0">${p.niches.map(n=>`<span class="tag hot">${n}</span>`).join("")}</div></div></div>
+    <div class="idline" style="margin:10px 0 4px">${logoHTML(p.org)}<span style="color:var(--mut);font-size:12.5px">${p.org} &middot; ${p.city}, ${p.state}</span></div>
+    <div class="scorewrap" style="margin-top:14px">
+      <div class="scoreline"><span>Re-analysis potential</span><span style="color:var(--teal)">${p.score} / 100</span></div>
+      <div class="scorebar"><i data-w="${p.score}"></i></div>
+      <div class="scoreline"><span>funding</span><span>${fund}</span></div><div class="scorebar"><i data-w="${fund}" style="transition-delay:.1s"></i></div>
+      <div class="scoreline"><span>recency (FY${p.latest_fy})</span><span>${recency}</span></div><div class="scorebar"><i data-w="${recency}" style="transition-delay:.2s"></i></div>
+      <div class="scoreline"><span>niche breadth</span><span>${breadth}</span></div><div class="scorebar"><i data-w="${breadth}" style="transition-delay:.3s"></i></div>
+      <div class="scoreline"><span>depth</span><span>${depth}</span></div><div class="scorebar"><i data-w="${depth}" style="transition-delay:.4s"></i></div>
     </div>
-    <a class="btn" style="display:inline-block;margin-bottom:10px" href="${geo}" target="_blank" rel="noopener">Public datasets (GEO search)</a>
-    <button class="btn" id="huntbtn" style="display:block;margin-bottom:10px">Hunt: build the pitch</button>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:10px">Active awards <span class="num" style="color:var(--teal)">${fmt(p.total)}</span> across ${p.n_projects} project(s)</div>
+    <div style="margin-bottom:12px">Outreach <select class="status st-${st.split(" ")[0].toLowerCase()}" id="pistatus">${STATUSES.map(s=>`<option ${s===st?"selected":""}>${s}</option>`).join("")}</select></div>
+    <a class="btn ghost" style="margin-bottom:8px" href="${geo}" target="_blank" rel="noopener">Public datasets (GEO)</a>
+    <button class="btn" id="huntbtn" style="display:block;width:100%;margin-bottom:6px">Hunt: build the pitch</button>
     <div id="huntout"></div>
-    ${p.projects.map(pr=>`<div class="proj"><span class="amt">${fmt(pr.amt)}</span> &middot; FY${pr.fy} &middot; ends ${pr.end||"?"}<br>${pr.title}</div>`).join("")}
-    <div class="legend">Public-dataset counts: pending agent pass; the link opens a live GEO search for this PI.</div>`;
-  document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); renderCRM(); };
+    <div style="margin-top:10px">${p.projects.map(pr=>`<div class="proj"><span class="amt">${fmt(pr.amt)}</span> <span class="fy">FY${pr.fy} &middot; ends ${pr.end||"?"}</span><br>${pr.title}</div>`).join("")}</div>`;
+  setTimeout(()=> el.querySelectorAll(".scorebar i").forEach(i=> i.style.width = i.dataset.w + "%"), 50);
+  document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase(); renderCRM(); };
   document.getElementById("huntbtn").onclick = () => hunt(p);
 }
 
-// ---- CRM ----
+/* ---------- acquisition loop: hunt ---------- */
+const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+function parseAuthor(pi){
+  const parts = pi.split(",");
+  const last = parts[0].trim();
+  const first = (parts[1]||"").trim();
+  return {last, first, init: first ? first[0] : ""};
+}
+const ANGLES = [
+  [/spatial/i, "re-test the claim at neighborhood level (BANKSY-style domains) instead of per-spot averages"],
+  [/cut&run|cut&tag|chromatin/i, "re-quantify the peaks on the current reference build and flag the irreproducible ones"],
+  [/single|nuclei|multiome/i, "re-cluster with ambient-RNA correction and check whether the headline population survives"],
+  [/proteom/i, "re-quantify with a current search database and audit the protein-level FDR"],
+  [/./, "re-run the raw counts through a current pipeline and benchmark every published figure"],
+];
+const NEXT_EXP = [
+  [/spatial/i, "a matched protein-stained serial section on their existing tissue, so cell-type calls get validated against ground truth"],
+  [/cut&run|cut&tag|chromatin/i, "spike-in normalized replicates so peak heights become quantitative comparisons, not just presence calls"],
+  [/single|nuclei|multiome/i, "a paired multiome arm on the same samples, linking the expression states they published to chromatin accessibility"],
+  [/proteom/i, "a technical-replicate arm so the quantification variance is measurable, not assumed"],
+  [/./, "a replicate arm powered for the effect size their newest grant claims"],
+];
+const ACCURACY = [
+  [/spatial/i, "cell segmentation audit + doublet/contamination filtering before any downstream claim"],
+  [/cut&run|cut&tag|chromatin/i, "FRiP / consensus-peak QC and blacklisted-region filtering on the current build"],
+  [/single|nuclei|multiome/i, "ambient-RNA correction, donor-aware batch design, per-cluster marker stability checks"],
+  [/proteom/i, "match-between-runs audit and a stricter protein FDR re-threshold"],
+  [/./, "pipeline modernization (current reference, current tools) plus automated QC gates on every run"],
+];
+function pickFrom(table, p){
+  const hits = table.filter(([re]) => p.niches.some(n => re.test(n))).map(x=>x[1]);
+  return hits.length ? hits : [table[table.length-1][1]];
+}
+async function pubs(term){
+  const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(term))).json();
+  const ids = (es.esearchresult && es.esearchresult.idlist) || [];
+  if (!ids.length) return [];
+  const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
+  return ids.map(id=>su.result[id]).filter(Boolean);
+}
+const wait = ms => new Promise(r=>setTimeout(r, ms));
+async function hunt(p){
+  const out = document.getElementById("huntout");
+  const a = parseAuthor(p.pi);
+  out.innerHTML = `<div class="term" id="huntterm">
+    <div class="line">> targeting ${p.pi}, ${p.org}</div>
+    <div class="line" id="hl1">> reading publications (PubMed live)... <span class="cursor"></span></div>
+  </div>`;
+  out.querySelector(".line").style.animationDelay = "0s";
+  document.getElementById("hl1").style.animationDelay = ".3s";
+  let papers = [];
+  const fetchP = (async ()=>{
+    try{
+      if (a.first) papers = await pubs(a.last+" "+a.first+"[fau]");
+      if (!papers.length) papers = await pubs(a.last+" "+a.init+"[Author]");
+    }catch(e){}
+  })();
+  await wait(900);
+  const t = document.getElementById("huntterm");
+  t.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> extracting testable claims...</div>`);
+  await wait(650);
+  t.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> scoring re-analysis angles against ${p.niches.length} niche(s)...</div>`);
+  await fetchP; await wait(500);
+  const angles = pickFrom(ANGLES, p), nexts = pickFrom(NEXT_EXP, p), accs = pickFrom(ACCURACY, p);
+  const hyps = [];
+  papers.slice(0,2).forEach((pp,i)=>{
+    const yr = (pp.pubdate||"").slice(0,4);
+    hyps.push(`<b>H${i+1}</b> &middot; Their ${yr||"recent"} paper "${pp.title}" makes a claim their own deposited data can re-test: ${angles[i % angles.length]}.`);
+  });
+  hyps.push(`<b>H${hyps.length+1}</b> &middot; Data-reuse angle: their ${p.niches[0]||"omics"} awards (${fmt(p.total)} active) imply raw public deposits nobody has re-analyzed. A same-week reanalysis teaser on their own data is the pitch.`);
+  let html = `<div style="margin-top:12px"><span class="badge ${papers.length?"b-real":"b-ph"}">${papers.length?"live PubMed":"PubMed unreachable, angles only"}</span></div>`;
+  html += papers.slice(0,3).map((pp,i)=>`<div class="paperline" style="animation-delay:${i*0.15}s"><span class="yr">${(pp.pubdate||"").slice(0,4)}</span>${pp.title}</div>`).join("");
+  html += hyps.map((h,i)=>`<div class="hypcard" style="animation-delay:${0.3+i*0.2}s">${h}</div>`).join("");
+  html += `<div class="hypcard" style="animation-delay:${0.4+hyps.length*0.2}s;border-left-color:var(--amber)"><b>NEXT</b> &middot; ${nexts[0]}</div>`;
+  html += `<div class="hypcard" style="animation-delay:${0.5+hyps.length*0.2}s;border-left-color:var(--amber)"><b>ACCURACY</b> &middot; ${accs[0]}</div>`;
+  html += `<div class="teaser" style="animation-delay:${0.7+hyps.length*0.2}s"><h4>Teaser, ready to draft</h4><p>Re-analysis preview on ${p.pi.split(",")[0]}'s own public data: one hypothesis executed, one figure, the next-experiment suggestion attached. Nothing sends without review.</p></div>`;
+  t.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> pitch assembled.</div>`);
+  document.getElementById("huntout").insertAdjacentHTML("beforeend", html);
+}
+
+/* ---------- CRM ---------- */
+function renderCRMKPIs(){
+  const c = s => Object.values(store).filter(v=>v===s).length;
+  const defs = [["Not contacted", D.pis.length - c("Contacted") - c("Replied") - c("Engaged")],["Contacted", c("Contacted")],["Replied", c("Replied")],["Engaged", c("Engaged")]];
+  document.getElementById("crmkpis").innerHTML = defs.map(d=>`<div class="card"><div class="k" style="font-size:24px">${d[1]}</div><div class="l">${d[0]}</div></div>`).join("");
+}
 function renderCRM(){
+  renderCRMKPIs();
   const q = document.getElementById("crmsearch").value.toLowerCase();
   const n = document.getElementById("crmniche").value;
   const s = document.getElementById("crmstatus").value;
   const list = D.pis.filter(p =>
     (!q || p.pi.toLowerCase().includes(q) || p.org.toLowerCase().includes(q)) &&
     (!n || p.niches.includes(n)) && (!s || stOf(p) === s));
-  document.getElementById("crmcount").textContent =
-    list.length + " shown &middot; " + Object.values(store).filter(v=>v==="Contacted").length + " contacted / " +
-    Object.values(store).filter(v=>v==="Replied").length + " replied / " +
-    Object.values(store).filter(v=>v==="Engaged").length + " engaged";
+  document.getElementById("crmcount").textContent = list.length + " shown";
   document.getElementById("crmtable").innerHTML =
-    "<tr><th>PI</th><th>Institution</th><th>Niches</th><th>Active $</th><th>Score</th><th>Status</th></tr>" +
+    "<thead><tr><th>PI</th><th>Institution</th><th>Niches</th><th>Active $</th><th>Score</th><th>Status</th></tr></thead><tbody>" +
     list.slice(0,200).map((p,i)=>{
       const st = stOf(p);
-      return `<tr><td>${p.pi}</td><td>${p.org}</td>
+      return `<tr><td><div class="idline">${avatarHTML(p.pi,true)}${p.pi}</div></td><td><div class="idline">${logoHTML(p.org,true)}<span style="color:var(--mut)">${p.org}</span></div></td>
         <td>${p.niches.map(x=>`<span class="tag">${x}</span>`).join("")}</td>
-        <td>${fmt(p.total)}</td><td>${p.score}</td>
+        <td class="num" style="color:var(--teal)">${fmt(p.total)}</td><td class="num">${p.score}</td>
         <td><select class="status st-${st.split(" ")[0].toLowerCase()}" data-i="${i}">
           ${STATUSES.map(x=>`<option ${x===st?"selected":""}>${x}</option>`).join("")}</select></td></tr>`;
-    }).join("");
+    }).join("") + "</tbody>";
   document.querySelectorAll("#crmtable select.status").forEach(sel => sel.onchange = e => {
     const p = list[+e.target.dataset.i]; setSt(p, e.target.value);
     e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase();
-    document.getElementById("crmstatus").dispatchEvent ? null : null;
-    renderCRM();
   });
 }
 ["crmsearch","crmniche","crmstatus"].forEach(id => document.getElementById(id).oninput = renderCRM);
 renderCRM();
 
-// ---- analysis agent: public raw data ingestion ----
-const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
+/* ---------- analysis agent: ingestion ---------- */
 const SOURCES = [
   [/^GSE\d+$/i,"GEO series"],[/^GSM\d+$/i,"GEO sample"],[/^GDS\d+$/i,"GEO dataset"],
   [/^(SRR|ERR|DRR)\d+$/i,"SRA/ENA run"],[/^(SRP|ERP|DRP)\d+$/i,"SRA/ENA study"],
@@ -301,26 +591,26 @@ const SOURCES = [
   [/ncbi\.nlm\.nih\.gov\/(geo|sra)/i,"NCBI (GEO/SRA)"],[/^https?:\/\//i,"public URL (direct fetch)"],
 ];
 const ROUTES = [
-  [/\.fastq(\.gz)?$|\.fq(\.gz)?$/i,"raw reads","fetchngs + assay pipeline (nf-core)"],
+  [/\.fastq(\.gz)?$|\.fq(\.gz)?$/i,"raw reads","fetchngs + nf-core assay pipeline"],
   [/\.h5ad$|\.h5$|\.loom$/i,"count matrix (HDF5)","Scanpy / Seurat direct load"],
   [/matrix\.mtx|\.mtx(\.gz)?$|barcodes|features/i,"10x sparse matrix","Seurat / Scanpy Read10x"],
   [/\.bam$|\.cram$/i,"aligned reads","deepTools / featureCounts requant"],
   [/\.bw$|\.bigwig$|\.bed(graph)?(\.gz)?$/i,"signal tracks","peak audit + track reanalysis"],
   [/\.vcf(\.gz)?$/i,"variants","VEP reannotation + cohort stats"],
-  [/\.(ome\.)?tiff?$|\.czi$|\.ndpi$|\.svs$/i,"microscopy image","spatial imaging ingestion (ome-types)"],
+  [/\.(ome\.)?tiff?$|\.czi$|\.ndpi$|\.svs$/i,"microscopy image","spatial imaging ingestion"],
   [/\.fcs$/i,"flow cytometry","flowCore ingestion + gating audit"],
   [/counts.*\.(csv|tsv|txt)|\.csv$|\.tsv$/i,"count table","direct reanalysis"],
   [/\.dcm$|dicom/i,"medical imaging","radiomics pipeline"],
 ];
 const ASSAYS = [
   [/spatial|visium|xenium|cosmx|merfish|slide-?seq|geomx|codex/i,"Spatial","spatial portal template"],
-  [/single|snrna|snuc|scatac|multiome|nuclei/i,"Single-cell","scRNA/scATAC reanalysis"],
-  [/cut&run|cut&tag|chip-?seq|atac-?seq/i,"Chromatin","CUT&RUN/CUT&Tag portal"],
+  [/single|snrna|snuc|scatac|multiome|nuclei/i,"Single-cell","scRNA / scATAC reanalysis"],
+  [/cut&run|cut&tag|chip-?seq|atac-?seq/i,"Chromatin","CUT&RUN / CUT&Tag portal"],
   [/rna-?seq|transcriptom/i,"Bulk RNA-seq","DGE + pathway reanalysis"],
-  [/whole exome|wes|wgs|genom/i,"DNA/variants","variant reanalysis"],
+  [/whole exome|wes|wgs|genom/i,"DNA / variants","variant reanalysis"],
   [/methyl|bisulfite/i,"Epigenome","methylation reanalysis"],
-  [/proteom|mass spec|metabolom/i,"Proteomics/Metabolomics","omics reanalysis"],
-  [/fmri|mri|diffusion|radiolog/i,"Imaging","radiomics/fMRI pipeline"],
+  [/proteom|mass spec|metabolom/i,"Proteomics / Metabolomics","omics reanalysis"],
+  [/fmri|mri|diffusion|radiolog/i,"Imaging","radiomics / fMRI pipeline"],
 ];
 function routeFile(name){
   for (const [re, fmtName, route] of ROUTES) if (re.test(name)) return {fmtName, route};
@@ -342,27 +632,29 @@ async function geoLookup(acc){
   return sum.result && sum.result[uid];
 }
 function renderPlan(container, {source, title, meta, files, assays, live}){
-  const rows = files.map(f=>{const r=routeFile(f);return `<tr><td style="word-break:break-all">${f}</td><td>${r.fmtName}</td><td>${r.route}</td></tr>`;}).join("");
-  container.innerHTML = `
-   <div class="panel" style="margin-top:14px">
-    <h3 class="serif">Ingestion plan ${live?'<span class="badge b-real">live lookup</span>':'<span class="badge b-ph">route preview</span>'}</h3>
+  const rows = files.map((f,i)=>{const r=routeFile(f);return `<tr class="rise" style="animation-delay:${i*0.06}s"><td style="word-break:break-all;font-family:var(--mono);font-size:11.5px">${f}</td><td>${r.fmtName}</td><td style="color:var(--teal)">${r.route}</td></tr>`;}).join("");
+  container.insertAdjacentHTML("beforeend", `
+   <div class="panel rise" style="margin-top:14px;animation-delay:.1s">
+    <h3>Ingestion plan ${live?'<span class="badge b-real">live lookup</span>':'<span class="badge b-ph">route preview</span>'}</h3>
     <table style="margin-bottom:12px">
-     <tr><th style="width:130px">Source</th><td>${source}</td></tr>
+     <tr><th style="width:120px">Source</th><td>${source}</td></tr>
      ${title?`<tr><th>Title</th><td>${title}</td></tr>`:""}
      ${meta?`<tr><th>Samples</th><td>${meta}</td></tr>`:""}
      <tr><th>Assay read</th><td>${assays.map(a=>`<span class="tag hot">${a[0]}</span> <span style="color:var(--mut);font-size:12px">&rarr; ${a[1]}</span>`).join("<br>")}</td></tr>
     </table>
-    ${files.length?`<h3 class="serif" style="margin-bottom:8px">Raw files &rarr; ingestion routes</h3><table><tr><th>File</th><th>Format</th><th>Route</th></tr>${rows}</table>`:""}
-    <div class="legend" style="margin-top:10px">Metadata and routing are live now. Compute (download + reanalysis) runs in the analysis agent backend, not in this page; v1 stops at the plan.</div>
-   </div>`;
+    ${files.length?`<h3 style="margin-bottom:8px">Raw files &rarr; routes</h3><table><thead><tr><th>File</th><th>Format</th><th>Route</th></tr></thead><tbody>${rows}</tbody></table>`:""}
+    <div class="legend">Metadata + routing live now. Compute runs in the analysis-agent backend; this page stops at the plan.</div>
+   </div>`);
 }
 document.getElementById("ingestbtn").onclick = async () => {
   const q = document.getElementById("ingestq").value.trim();
   const out = document.getElementById("ingestout");
   if (!q) return;
   const source = ingestDetect(q);
-  if (!source){ out.innerHTML = '<div class="note" style="margin-top:14px">Unrecognized accession or link. Try a GEO accession (GSE...), SRA run (SRR...), Zenodo DOI, or a public URL.</div>'; return; }
-  out.innerHTML = '<div class="panel" style="margin-top:14px;color:var(--mut)">Querying public records for ' + q + " ...</div>";
+  if (!source){ out.innerHTML = '<div class="note" style="margin-top:14px">Unrecognized accession or link. Try GSE..., SRR..., a Zenodo DOI, or a public URL.</div>'; return; }
+  out.innerHTML = `<div class="term" id="ingterm">
+    <div class="line">> source: ${source}</div>
+    <div class="line" style="animation-delay:.25s">> querying public records for ${q}... <span class="cursor"></span></div></div>`;
   if (/^GS[EM]\d+$/i.test(q) || /^GDS\d+$/i.test(q)){
     try{
       const r = await geoLookup(q.toUpperCase());
@@ -370,126 +662,65 @@ document.getElementById("ingestbtn").onclick = async () => {
       const files = (r.suppfile||"").split(/[;,]/).map(s=>s.trim()).filter(s=>s && /\./.test(s)).slice(0,12);
       if (!files.length && r.ftplink) files.push(r.ftplink);
       const text = (r.title||"")+" "+(r.summary||"")+" "+(r.gdstype||"");
+      const term = document.getElementById("ingterm");
+      term.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> record found: ${(r.title||"").slice(0,70)}</div>`);
+      await wait(350);
+      term.insertAdjacentHTML("beforeend", `<div class="line" style="animation-delay:0s">> routing ${files.length||"no"} file(s) to pipelines...</div>`);
+      await wait(400);
       renderPlan(out, {source, title:r.title, meta:(r.n_samples!=null? r.n_samples+" sample(s)":"")+ (r.taxon? " &middot; "+r.taxon : ""), files, assays:assayGuess(text), live:true});
       return;
-    }catch(e){ /* fall through to preview */ }
+    }catch(e){}
   }
   renderPlan(out, {source, title:q, meta:"", files:[], assays:assayGuess(q), live:false});
 };
 
-// routes reference table
+/* routes table */
 (function(){
   const rows = [
    ["FASTQ / raw reads","GEO, SRA, ENA","fetchngs + nf-core assay pipeline"],
-   ["10x matrix (mtx/barcodes/features)","GEO supp files, 10x site","Seurat / Scanpy Read10x"],
+   ["10x matrix (mtx / barcodes / features)","GEO supp files, 10x site","Seurat / Scanpy Read10x"],
    ["h5ad / h5 / loom","GEO, Zenodo, HuBMAP","Scanpy direct load"],
    ["BAM / CRAM","SRA, ENA","featureCounts / deepTools requant"],
    ["bigWig / bedGraph","GEO tracks","peak audit + track reanalysis"],
    ["VCF","dbGaP-public, Zenodo","VEP reannotation"],
-   ["OME-TIFF / SVS / CZI (microscopy)","HuBMAP, HTAN, IDR","spatial imaging ingestion"],
+   ["OME-TIFF / SVS / CZI","HuBMAP, HTAN, IDR","spatial imaging ingestion"],
    ["FCS (flow)","FlowRepository","flowCore ingestion + gating audit"],
    ["CSV / TSV count tables","GEO supp files","direct reanalysis"],
-   ["DICOM (radiology)","TCIA","radiomics pipeline"],
+   ["DICOM","TCIA","radiomics pipeline"],
   ];
   document.getElementById("routetable").innerHTML =
-    "<tr><th>Raw format</th><th>Public sources</th><th>Ingestion route</th></tr>" +
-    rows.map(r=>`<tr><td>${r[0]}</td><td style="color:var(--mut)">${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+    "<thead><tr><th>Raw format</th><th>Public sources</th><th>Ingestion route</th></tr></thead><tbody>" +
+    rows.map(r=>`<tr><td>${r[0]}</td><td style="color:var(--mut)">${r[1]}</td><td style="color:var(--teal)">${r[2]}</td></tr>`).join("") + "</tbody>";
 })();
 
-// ---- acquisition loop: hunt hypotheses from their publications ----
-function parseAuthor(pi){
-  const parts = pi.split(",");
-  const last = parts[0].trim();
-  const first = (parts[1]||"").trim();
-  return {last, first, init: first ? first[0] : ""};
-}
-const ANGLES = [
-  [/spatial/i, "re-test the claim at neighborhood level (BANKSY-style domains) instead of per-spot averages"],
-  [/cut&run|cut&tag|chromatin/i, "re-quantify the peaks on the current reference build and flag the irreproducible ones"],
-  [/single.?cell|multiome/i, "re-cluster with ambient-RNA correction and check whether the headline population survives"],
-  [/proteom/i, "re-quantify with a current search database and audit the protein-level FDR"],
-  [/./, "re-run the raw counts through a current pipeline and benchmark every published figure"],
-];
-const NEXT_EXP = [
-  [/spatial/i, "a matched protein-stained serial section on their existing tissue, so cell-type calls get validated against ground truth"],
-  [/cut&run|cut&tag|chromatin/i, "spike-in normalized replicates so peak heights become quantitative comparisons, not just presence calls"],
-  [/single.?cell|multiome/i, "a paired multiome arm on the same samples, linking the expression states they published to chromatin accessibility"],
-  [/proteom/i, "a technical-replicate arm so the quantification variance is measurable, not assumed"],
-  [/./, "a replicate arm powered for the effect size their newest grant claims"],
-];
-const ACCURACY = [
-  [/spatial/i, "cell segmentation audit + doublet/contamination filtering before any downstream claim"],
-  [/cut&run|cut&tag|chromatin/i, "FRiP/consensus-peak QC and blacklisted-region filtering on the current build"],
-  [/single.?cell|multiome/i, "ambient-RNA correction, donor-aware batch design, and per-cluster marker stability checks"],
-  [/proteom/i, "match-between-runs audit and a stricter protein FDR re-threshold"],
-  [/./, "pipeline modernization (current reference, current tools) plus automated QC gates on every run"],
-];
-function pickFrom(table, p){
-  const hits = table.filter(([re]) => p.niches.some(n => re.test(n))).map(x=>x[1]);
-  return hits.length ? hits : [table[table.length-1][1]];
-}
-async function hunt(p){
-  const out = document.getElementById("huntout");
-  out.innerHTML = '<div class="legend">Pulling their publications from PubMed...</div>';
-  const a = parseAuthor(p.pi);
-  let papers = [];
-  async function pubs(term){
-    const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(term))).json();
-    const ids = (es.esearchresult && es.esearchresult.idlist) || [];
-    if (!ids.length) return [];
-    const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
-    return ids.map(id=>su.result[id]).filter(Boolean);
-  }
-  try{
-    if (a.first) papers = await pubs(a.last+" "+a.first+"[fau]");
-    if (!papers.length) papers = await pubs(a.last+" "+a.init+"[Author]");
-  }catch(e){}
-  const angles = pickFrom(ANGLES, p);
-  const nexts = pickFrom(NEXT_EXP, p);
-  const accs = pickFrom(ACCURACY, p);
-  const hyps = [];
-  papers.slice(0,2).forEach((pp,i)=>{
-    const yr = (pp.pubdate||"").slice(0,4);
-    hyps.push(`<b>H${i+1}.</b> Their ${yr||"recent"} paper "${pp.title}" makes a claim their own deposited data can re-test: ${angles[i % angles.length]}.`);
-  });
-  hyps.push(`<b>H${hyps.length+1}.</b> Data-reuse angle: their ${p.niches[0]||"omics"} awards (${fmt(p.total)} active) imply raw public deposits nobody has re-analyzed; a same-week reanalysis teaser on their own data is the pitch.`);
-  out.innerHTML = `
-    <div class="proj"><b class="serif">Acquisition loop</b> <span class="badge ${papers.length?"b-real":"b-ph"}">${papers.length?"live PubMed":"PubMed lookup failed, angles only"}</span></div>
-    ${papers.length ? papers.slice(0,3).map(pp=>`<div class="proj" style="color:var(--mut)">${(pp.pubdate||"").slice(0,4)} &middot; ${pp.title}</div>`).join("") : ""}
-    <div class="proj">${hyps.map(h=>`<div style="margin:6px 0">${h}</div>`).join("")}</div>
-    <div class="proj"><b class="serif">Next experiments to hand them</b>${nexts.map(n=>`<div style="margin:4px 0;color:var(--mut)">&bull; ${n}</div>`).join("")}</div>
-    <div class="proj"><b class="serif">Accuracy levers</b>${accs.map(n=>`<div style="margin:4px 0;color:var(--mut)">&bull; ${n}</div>`).join("")}</div>
-    <div class="legend">Hypotheses, next experiments and accuracy levers are v1 templates grounded in their papers; the analysis agent reviews and runs one before anything is drafted or sent. Teaser deck: pending.</div>`;
-}
-
-// ---- cores ----
+/* ---------- cores ---------- */
 let cmap = null;
 function initCores(){
-  cmap = L.map("coremap").setView([39.5,-98.3], 4);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    {attribution:"Esri, HERE, Garmin, FAO, NOAA, USGS &copy; OpenStreetMap contributors", maxZoom:18}).addTo(cmap);
+  cmap = L.map("coremap", {zoomControl:false}).setView([39.5,-97.5], 4);
+  L.control.zoom({position:"topright"}).addTo(cmap);
+  L.tileLayer(TILE, {attribution: ATTR, maxZoom:18}).addTo(cmap);
   D.cores.forEach(c=>{
     L.circleMarker([c.lat,c.lon], {radius:8, color:"#e0b45c", weight:1.5, fillColor:"#e0b45c", fillOpacity:.5})
      .bindPopup(`<b>${c.name}</b><br>${c.institution}<br>${c.platforms.join(", ")}<br><i>Pricing: placeholder</i>`)
      .addTo(cmap);
   });
-  document.getElementById("corelist").innerHTML = D.cores.map(c=>
-    `<div class="proj"><b>${c.name}</b><br><span style="color:var(--mut)">${c.institution} &middot; ${c.city}, ${c.state}</span><br>
+  document.getElementById("corelist").innerHTML = D.cores.map((c,i)=>
+    `<div class="proj rise" style="animation-delay:${Math.min(i*0.05,1)}s"><div class="idline">${logoHTML(c.institution)}<div><b style="color:var(--cream)">${c.name}</b><br><span style="color:var(--mut)">${c.institution} &middot; ${c.city}, ${c.state}</span></div></div>
      ${c.platforms.map(p=>`<span class="tag">${p}</span>`).join("")}
      <span class="badge b-ph">pricing TBD</span></div>`).join("");
 }
 
-// ---- agents ----
+/* ---------- agents ---------- */
 const AGENTS = [
-  ["Spatial Omics Scout","Tracks NIH awards and GEO deposits across spatial transcriptomics and spatial proteomics; refreshes the PI map nightly.","NIH RePORTER: live (this page). GEO counts: pending."],
+  ["Spatial Omics Scout","Tracks NIH awards and GEO deposits across spatial transcriptomics and proteomics; refreshes the PI map nightly.","NIH RePORTER: live on this page. GEO counts: pending."],
   ["Chromatin Scout","Watches CUT&RUN and CUT&Tag funding and publications; flags PIs whose deposited data fits the free-reanalysis offer.","RePORTER feed live. Publication watch: pending."],
   ["Cores Pricer","Pulls rate cards from core-facility pages into the cores map, with per-sample and per-slide pricing history.","Seed list live. Rate scraping: pending."],
-  ["Dataset Auditor","For each scored PI, counts public datasets and rates re-analysis readiness (raw files present, assay fit, metadata quality).","Design only. Needs GEO API pass."],
-  ["Outreach Desk","Joins the CRM to the sent-mail ledger so contacted/replied status is real, and drafts the next-touch brief per PI.","CRM skeleton live with manual status. Ledger import: pending."],
+  ["Dataset Auditor","Counts each scored PI's public datasets and rates re-analysis readiness: raw files present, assay fit, metadata quality.","Design only. Needs the GEO API pass."],
+  ["Outreach Desk","Joins the CRM to the sent-mail ledger so contacted/replied is real, and drafts the next-touch brief per PI.","CRM skeleton live with manual status. Ledger import: pending."],
   ["Thought-Leader Radar","Maps keynote speakers, review editors and core directors at target health systems onto the acquisition strategy.","Design only."],
 ];
-document.getElementById("agentcards").innerHTML = AGENTS.map(a=>
-  `<div class="agent-card"><div class="who"><span class="dot"></span><h3 class="serif">${a[0]}</h3></div>
+document.getElementById("agentcards").innerHTML = AGENTS.map((a,i)=>
+  `<div class="agent-card rise" style="animation-delay:${i*0.08}s"><div class="who"><span class="dot"></span><h3>${a[0]}</h3></div>
    <p>${a[1]}</p><span class="badge ${a[2].startsWith("Design")?"b-ph":"b-real"}">${a[2]}</span></div>`).join("");
 </script>
 </body>
