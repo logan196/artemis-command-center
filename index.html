@@ -77,7 +77,16 @@ tbody tr:hover td{background:rgba(47,212,180,.05)}
 .b-real{background:rgba(47,212,180,.12);color:var(--teal)}
 .b-ph{background:rgba(224,180,92,.12);color:var(--amber)}
 .mapwrap{display:grid;grid-template-columns:1fr 360px;gap:14px}
-@media(max-width:1100px){.mapwrap{grid-template-columns:1fr}}
+@media(max-width:1100px){.mapwrap{grid-template-columns:1fr}#map,#coremap{height:52vh}.detail{max-height:none}}
+.targetbox{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:rgba(255,255,255,.02)}
+.targetbox h4{margin:0 0 6px;font-family:var(--serif);font-size:15px;color:var(--cream)}
+.tline{margin:10px 0}
+.tlab{display:block;font:10px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin-bottom:4px}
+.tlist{margin:0;padding-left:16px;font-size:12px;line-height:1.55;color:var(--mut)}
+.tlist li{margin:3px 0}
+.tsrc{font:9.5px var(--mono);color:var(--dim)}
+.tload{font:11px var(--mono);color:var(--mut);display:flex;gap:8px;align-items:center}
+.targetbox a{color:var(--teal)}
 #map,#coremap{height:600px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);z-index:1}
 .leaflet-container{background:var(--bg2);font-family:var(--sans)}
 .leaflet-popup-content-wrapper{background:var(--panel-solid);color:var(--cream);border:1px solid var(--line2);border-radius:10px}
@@ -601,6 +610,7 @@ function drawMap(){
 function selectPI(p){
   map.flyTo([p.lat, p.lon], 6, {duration: .9});
   showPI(p);
+  if (window.innerWidth < 1100) setTimeout(() => document.getElementById("pidetail").scrollIntoView({behavior:"smooth", block:"start"}), 250);
 }
 function showPI(p){
   const st = stOf(p);
@@ -615,6 +625,7 @@ function showPI(p){
     <div class="idline" style="gap:12px">${avatarHTML(p.pi)}<div><h3>${p.pi}${icpBadge(p)}</h3>
     <div class="org" style="margin:0">${p.niches.map(n=>`<span class="tag hot">${n}</span>`).join("")}</div></div></div>
     <div class="idline" style="margin:10px 0 4px">${logoHTML(p.org)}<span style="color:var(--mut);font-size:12.5px">${p.org} &middot; ${p.city}, ${p.state}</span></div>
+    <div id="targetout"></div>
     <div class="scorewrap" style="margin-top:14px">
       <div class="scoreline"><span>Re-analysis potential</span><span style="color:var(--teal)">${p.score} / 100</span></div>
       <div class="scorebar"><i data-w="${p.score}"></i></div>
@@ -633,6 +644,7 @@ function showPI(p){
   setTimeout(()=> el.querySelectorAll(".scorebar i").forEach(i=> i.style.width = i.dataset.w + "%"), 50);
   document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase(); renderCRM(); };
   document.getElementById("huntbtn").onclick = () => hunt(p);
+  buildTarget(p);
   buildDossier(p);
 }
 
@@ -1433,6 +1445,43 @@ function startCellLoop(){
   requestAnimationFrame(frame);
 }
 function viewScale(cv){ return Math.min(cv.clientWidth, cv.clientHeight) / 2.9 * cam.z; }
+
+/* ---------- target brief: website + goals, lazy on marker click ---------- */
+async function buildTarget(p){
+  const el = document.getElementById("targetout");
+  if (!el) return;
+  const au = parseAuthor(p.pi);
+  const google = "https://www.google.com/search?q=" + encodeURIComponent(au.last + " " + p.org + " lab");
+  el.innerHTML = '<div class="targetbox"><h4>The target</h4><div class="tload"><span class="tspin"></span> Scoping ' + au.last + ': website, live PubMed focus, funded aims\u2026</div></div>';
+  let web = "";
+  try {
+    const a = await fetch("https://api.openalex.org/authors?search=" + encodeURIComponent(au.last + " " + au.first) + "&per-page=1").then(r => r.json());
+    const auth = (a.results || [])[0];
+    if (auth){
+      const inst = (auth.last_known_institutions || [])[0];
+      let hp = "";
+      if (inst && inst.id){ try { const ir = await fetch(inst.id).then(r => r.json()); hp = ir.homepage_url || ""; } catch(e){} }
+      web = '<div class="tline"><span class="tlab">Website</span>' +
+        (hp ? '<a href="' + hp + '" target="_blank" rel="noopener">' + hp.replace(/^https?:\/\//,"").replace(/\/$/,"") + '</a> <span class="tsrc">institution homepage via OpenAlex; lab subsite unverified</span> ' : "") +
+        '<a class="pill ghost" href="' + google + '" target="_blank" rel="noopener">find the lab site \u2197</a></div>';
+    }
+  } catch(e){}
+  if (!web) web = '<div class="tline"><span class="tlab">Website</span><a class="pill ghost" href="' + google + '" target="_blank" rel="noopener">find the lab site \u2197</a> <span class="tsrc">no directory hit; search link</span></div>';
+  const aims = p.projects.slice(0,3).map(pr => '<li>' + pr.title + ' <span class="tsrc">FY' + pr.fy + ' \u00b7 ' + fmt(pr.amt) + '</span></li>').join("");
+  let pubs = "";
+  try {
+    const term = encodeURIComponent(au.last + " " + au.init + "[Author] AND " + p.niches[0]);
+    const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + term).then(r => r.json());
+    const idl = ((ids.esearchresult || {}).idlist || []).join(",");
+    if (idl){
+      const su = await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
+      pubs = su.result.uids.map(u => { const it = su.result[u]; return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/' + u + '/" target="_blank" rel="noopener">' + it.title + '</a></li>'; }).join("");
+    }
+  } catch(e){}
+  el.innerHTML = '<div class="targetbox"><h4>The target</h4>' + web +
+    '<div class="tline"><span class="tlab">Funded aims</span><ul class="tlist">' + aims + '</ul><div class="tsrc">NIH RePORTER, active awards</div></div>' +
+    '<div class="tline"><span class="tlab">Now chasing</span>' + (pubs ? '<ul class="tlist">' + pubs + '</ul><div class="tsrc">live PubMed, newest first</div>' : '<span class="tsrc">no live PubMed hits on this niche pairing</span>') + '</div></div>';
+}
 </script>
 </body>
 </html>
