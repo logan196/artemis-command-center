@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artemis Command Center</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --bg:#0c1311; --panel:#121c19; --panel2:#16231f; --line:#24403a;
+  --teal:#2fd4b4; --teal-dim:#1d8f7b; --cream:#f2ecd9; --mut:#8fa89f;
+  --amber:#e0b45c; --red:#d9704f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font:14px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
+a{color:var(--teal);text-decoration:none}
+header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header svg{flex:none}
+header .title{font-size:20px;letter-spacing:.4px}
+header .sub{color:var(--mut);font-size:12px}
+header .spacer{flex:1}
+header .stamp{color:var(--mut);font-size:11px;text-align:right}
+nav{display:flex;gap:2px;padding:0 22px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{background:none;border:none;color:var(--mut);padding:10px 16px;cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
+nav button.active{color:var(--cream);border-bottom-color:var(--teal)}
+nav button:hover{color:var(--cream)}
+main{padding:22px;max-width:1500px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card .k{font-size:28px;font-family:Georgia,serif;color:var(--teal)}
+.card .l{color:var(--mut);font-size:12px;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h3{margin-bottom:12px;font-weight:normal}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-weight:normal;cursor:pointer;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #1a2a25}
+tr:hover td{background:#15201900}
+.tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);color:var(--mut);border-radius:20px;padding:1px 9px;font-size:11px;margin:1px 2px}
+.tag.hot{color:var(--teal);border-color:var(--teal-dim)}
+.badge{font-size:11px;border-radius:4px;padding:2px 7px}
+.b-real{background:#14382f;color:var(--teal)}
+.b-ph{background:#3a2f16;color:var(--amber)}
+#map,#coremap{height:560px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.mapwrap{display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:1000px){.mapwrap{grid-template-columns:1fr}}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;max-height:560px;overflow:auto}
+.detail h3{margin-bottom:4px}
+.detail .org{color:var(--mut);margin-bottom:10px}
+.scorebar{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:6px 0 12px}
+.scorebar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal-dim),var(--teal))}
+.proj{border-top:1px solid #1a2a25;padding:8px 0;font-size:12px}
+.proj .amt{color:var(--teal)}
+input,select{background:var(--panel2);border:1px solid var(--line);color:var(--cream);border-radius:6px;padding:8px 10px;font-size:13px}
+input::placeholder{color:#5d7268}
+.toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.toolbar .count{color:var(--mut);font-size:12px;margin-left:auto}
+select.status{border-radius:20px;font-size:11px;padding:2px 6px}
+.st-not{color:var(--mut)} .st-contacted{color:var(--amber)} .st-replied{color:var(--teal)} .st-engaged{color:#7ee0a3}
+.agent-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.agent-card .who{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.agent-card .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.agent-card p{color:var(--mut);font-size:13px;margin-bottom:10px}
+.legend{color:var(--mut);font-size:11px;margin-top:8px}
+.note{background:#241f10;border:1px solid #4a3d18;color:var(--amber);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:16px}
+.leaflet-popup-content-wrapper{background:var(--panel);color:var(--cream)}
+.leaflet-popup-tip{background:var(--panel)}
+.btn{background:var(--teal-dim);color:#06110e;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px}
+.btn:hover{background:var(--teal)}
+</style>
+</head>
+<body>
+<header>
+  <svg width="34" height="34" viewBox="0 0 100 100"><polygon points="50,6 88,32 74,84 26,84 12,32" fill="none" stroke="#2fd4b4" stroke-width="5"/><polygon points="50,24 72,40 63,70 37,70 28,40" fill="none" stroke="#2fd4b4" stroke-width="3" opacity=".6"/><circle cx="50" cy="50" r="5" fill="#2fd4b4"/></svg>
+  <div>
+    <div class="title serif">Artemis Command Center</div>
+    <div class="sub">lab-in-the-loop platform &middot; v1 skeleton</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="stamp" id="stamp"></div>
+</header>
+<nav>
+  <button data-v="home" class="active">Home</button>
+  <button data-v="map">PI Map</button>
+  <button data-v="labs">Labs / CRM</button>
+  <button data-v="cores">Cores</button>
+  <button data-v="agents">Niche Agents</button>
+</nav>
+<main>
+
+<div class="view active" id="v-home">
+  <div class="cards" id="kpis"></div>
+  <div class="grid2">
+    <div class="panel"><h3 class="serif">Top PIs by active NIH funding (tracked niches)</h3><table id="toppis"></table></div>
+    <div class="panel"><h3 class="serif">Funding by niche</h3><div id="nichebars"></div>
+      <div class="legend" style="margin-top:16px">Source: NIH RePORTER (public), fiscal years 2024&ndash;2026, top ~250 awards per niche by relevance. CRM statuses, cores pricing and agent feed are v1 placeholders.</div>
+    </div>
+  </div>
+</div>
+
+<div class="view" id="v-map">
+  <div class="toolbar">
+    <select id="mapniche"><option value="">All niches</option></select>
+    <select id="mapsort"><option value="total">Size by funding</option><option value="score">Size by re-analysis score</option></select>
+    <span class="count" id="mapcount"></span>
+  </div>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="detail" id="pidetail"><h3 class="serif">Select a PI</h3><p class="org">Click any marker for grants, re-analysis scoring and outreach status.</p></div>
+  </div>
+  <div class="legend">Grant data is real (NIH RePORTER, public). Re-analysis score is a v1 heuristic (funding 40%, recency 25%, niche breadth 20%, depth 15%) pending agent review. Public-dataset counts link out to a live GEO search.</div>
+</div>
+
+<div class="view" id="v-labs">
+  <div class="note">Statuses save in this browser only (localStorage). Real outreach history from the sent-mail ledger is a v2 import. Every PI here starts as Not contacted.</div>
+  <div class="toolbar">
+    <input id="crmsearch" placeholder="Search PI or institution" size="28">
+    <select id="crmniche"><option value="">All niches</option></select>
+    <select id="crmstatus"><option value="">All statuses</option><option>Not contacted</option><option>Contacted</option><option>Replied</option><option>Engaged</option></select>
+    <span class="count" id="crmcount"></span>
+  </div>
+  <div class="panel"><table id="crmtable"></table></div>
+</div>
+
+<div class="view" id="v-cores">
+  <div class="note">Core list is seeded from public knowledge. Pricing cells are placeholders until the rate pages are pulled.</div>
+  <div class="mapwrap">
+    <div id="coremap"></div>
+    <div class="detail" style="max-height:560px"><h3 class="serif">Core rate sheet</h3><div id="corelist"></div></div>
+  </div>
+</div>
+
+<div class="view" id="v-agents">
+  <div class="note">v1: agent cards are static assignments. Wiring live agents (auto-refresh RePORTER nightly, GEO dataset counts, rate-page scraping) is the v2 build.</div>
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" id="agentcards"></div>
+</div>
+
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const D = window.ARTEMIS_DATA;
+const fmt = n => n >= 1e6 ? "$" + (n/1e6).toFixed(1) + "M" : "$" + Math.round(n/1e3) + "k";
+document.getElementById("stamp").innerHTML = "NIH RePORTER data: " + D.generated + "<br>FY " + D.fiscal_years.join("/");
+
+// tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  document.getElementById("v-" + b.dataset.v).classList.add("active");
+  if (b.dataset.v === "map" && !map) initMap();
+  if (b.dataset.v === "cores" && !cmap) initCores();
+  if (b.dataset.v === "map") setTimeout(()=>map.invalidateSize(), 50);
+  if (b.dataset.v === "cores") setTimeout(()=>cmap.invalidateSize(), 50);
+});
+
+// ---- CRM store ----
+const LS = "artemis-crm-v1";
+const store = JSON.parse(localStorage.getItem(LS) || "{}");
+const save = () => localStorage.setItem(LS, JSON.stringify(store));
+const stOf = pi => store[pi.pi + "|" + pi.org] || "Not contacted";
+const setSt = (pi, s) => { store[pi.pi + "|" + pi.org] = s; save(); };
+const STATUSES = ["Not contacted","Contacted","Replied","Engaged"];
+
+// ---- home ----
+(function(){
+  const total = D.pis.reduce((a,p)=>a+p.total,0);
+  const orgs = new Set(D.pis.map(p=>p.org)).size;
+  const kpis = [
+    [D.pis.length, "PIs tracked"], [orgs, "institutions"], [fmt(total), "active awards tracked"],
+    [D.cores.length, "cores mapped"], [D.niches.length, "niches"],
+  ];
+  document.getElementById("kpis").innerHTML = kpis.map(k=>`<div class="card"><div class="k">${k[0]}</div><div class="l">${k[1]}</div></div>`).join("");
+  const top = D.pis.slice(0,10);
+  document.getElementById("toppis").innerHTML =
+    "<tr><th>PI</th><th>Institution</th><th>Active $</th><th>Score</th></tr>" +
+    top.map(p=>`<tr><td>${p.pi}</td><td>${p.org}</td><td>${fmt(p.total)}</td><td>${p.score}</td></tr>`).join("");
+  const by = {};
+  D.pis.forEach(p=>p.niches.forEach(n=>{ by[n]=(by[n]||0)+p.total; }));
+  const mx = Math.max(...Object.values(by));
+  document.getElementById("nichebars").innerHTML = Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,v])=>
+    `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${n}</span><span style="color:var(--teal)">${fmt(v)}</span></div>
+     <div class="scorebar"><i style="width:${Math.round(v/mx*100)}%"></i></div></div>`).join("");
+})();
+
+// niche option filler
+[D.mapniche, D.crmniche] = [document.getElementById("mapniche"), document.getElementById("crmniche")];
+D.niches.forEach(n => { document.getElementById("mapniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`);
+                        document.getElementById("crmniche").insertAdjacentHTML("beforeend", `<option>${n}</option>`); });
+
+// ---- PI map ----
+let map = null, layer = null;
+function initMap(){
+  map = L.map("map", {attributionControl:true}).setView([39.5,-98.3], 4);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    {attribution:"&copy; OpenStreetMap &copy; CARTO", maxZoom:18}).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  drawMap();
+  document.getElementById("mapniche").onchange = drawMap;
+  document.getElementById("mapsort").onchange = drawMap;
+}
+function drawMap(){
+  const niche = document.getElementById("mapniche").value;
+  const mode = document.getElementById("mapsort").value;
+  layer.clearLayers();
+  const list = D.pis.filter(p => !niche || p.niches.includes(niche));
+  const mx = Math.max(...list.map(p=> mode==="score"? p.score : p.total));
+  list.forEach(p=>{
+    const v = mode==="score"? p.score : p.total;
+    const r = 4 + 14*Math.sqrt(v/mx);
+    const c = p.score >= 70 ? "#2fd4b4" : p.score >= 45 ? "#e0b45c" : "#5d7268";
+    L.circleMarker([p.lat,p.lon], {radius:r, color:c, weight:1.5, fillColor:c, fillOpacity:.55})
+     .on("click", ()=>showPI(p)).addTo(layer);
+  });
+  document.getElementById("mapcount").textContent = list.length + " PIs";
+}
+function showPI(p){
+  const st = stOf(p);
+  const geo = "https://www.ncbi.nlm.nih.gov/gds/?term=" + encodeURIComponent('"' + p.pi.split(",")[0] + '"[Submitter] OR "' + p.pi + '"');
+  document.getElementById("pidetail").innerHTML = `
+    <h3 class="serif">${p.pi}</h3>
+    <div class="org">${p.org} &middot; ${p.city}, ${p.state}</div>
+    <div>${p.niches.map(n=>`<span class="tag hot">${n}</span>`).join("")}</div>
+    <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:12px"><span>Re-analysis potential</span><b style="color:var(--teal)">${p.score}/100</b></div>
+    <div class="scorebar"><i style="width:${p.score}%"></i></div>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:8px">Active awards: <span style="color:var(--teal)">${fmt(p.total)}</span> across ${p.n_projects} project(s) &middot; latest FY ${p.latest_fy}</div>
+    <div style="margin-bottom:10px">Outreach status:
+      <select class="status" id="pistatus">${STATUSES.map(s=>`<option ${s===st?"selected":""} class="st-${s.split(" ")[0].toLowerCase()}">${s}</option>`).join("")}</select>
+    </div>
+    <a class="btn" style="display:inline-block;margin-bottom:10px" href="${geo}" target="_blank" rel="noopener">Public datasets (GEO search)</a>
+    ${p.projects.map(pr=>`<div class="proj"><span class="amt">${fmt(pr.amt)}</span> &middot; FY${pr.fy} &middot; ends ${pr.end||"?"}<br>${pr.title}</div>`).join("")}
+    <div class="legend">Public-dataset counts: pending agent pass; the link opens a live GEO search for this PI.</div>`;
+  document.getElementById("pistatus").onchange = e => { setSt(p, e.target.value); renderCRM(); };
+}
+
+// ---- CRM ----
+function renderCRM(){
+  const q = document.getElementById("crmsearch").value.toLowerCase();
+  const n = document.getElementById("crmniche").value;
+  const s = document.getElementById("crmstatus").value;
+  const list = D.pis.filter(p =>
+    (!q || p.pi.toLowerCase().includes(q) || p.org.toLowerCase().includes(q)) &&
+    (!n || p.niches.includes(n)) && (!s || stOf(p) === s));
+  document.getElementById("crmcount").textContent =
+    list.length + " shown &middot; " + Object.values(store).filter(v=>v==="Contacted").length + " contacted / " +
+    Object.values(store).filter(v=>v==="Replied").length + " replied / " +
+    Object.values(store).filter(v=>v==="Engaged").length + " engaged";
+  document.getElementById("crmtable").innerHTML =
+    "<tr><th>PI</th><th>Institution</th><th>Niches</th><th>Active $</th><th>Score</th><th>Status</th></tr>" +
+    list.slice(0,200).map((p,i)=>{
+      const st = stOf(p);
+      return `<tr><td>${p.pi}</td><td>${p.org}</td>
+        <td>${p.niches.map(x=>`<span class="tag">${x}</span>`).join("")}</td>
+        <td>${fmt(p.total)}</td><td>${p.score}</td>
+        <td><select class="status st-${st.split(" ")[0].toLowerCase()}" data-i="${i}">
+          ${STATUSES.map(x=>`<option ${x===st?"selected":""}>${x}</option>`).join("")}</select></td></tr>`;
+    }).join("");
+  document.querySelectorAll("#crmtable select.status").forEach(sel => sel.onchange = e => {
+    const p = list[+e.target.dataset.i]; setSt(p, e.target.value);
+    e.target.className = "status st-" + e.target.value.split(" ")[0].toLowerCase();
+    document.getElementById("crmstatus").dispatchEvent ? null : null;
+    renderCRM();
+  });
+}
+["crmsearch","crmniche","crmstatus"].forEach(id => document.getElementById(id).oninput = renderCRM);
+renderCRM();
+
+// ---- cores ----
+let cmap = null;
+function initCores(){
+  cmap = L.map("coremap").setView([39.5,-98.3], 4);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    {attribution:"&copy; OpenStreetMap &copy; CARTO", maxZoom:18}).addTo(cmap);
+  D.cores.forEach(c=>{
+    L.circleMarker([c.lat,c.lon], {radius:8, color:"#e0b45c", weight:1.5, fillColor:"#e0b45c", fillOpacity:.5})
+     .bindPopup(`<b>${c.name}</b><br>${c.institution}<br>${c.platforms.join(", ")}<br><i>Pricing: placeholder</i>`)
+     .addTo(cmap);
+  });
+  document.getElementById("corelist").innerHTML = D.cores.map(c=>
+    `<div class="proj"><b>${c.name}</b><br><span style="color:var(--mut)">${c.institution} &middot; ${c.city}, ${c.state}</span><br>
+     ${c.platforms.map(p=>`<span class="tag">${p}</span>`).join("")}
+     <span class="badge b-ph">pricing TBD</span></div>`).join("");
+}
+
+// ---- agents ----
+const AGENTS = [
+  ["Spatial Omics Scout","Tracks NIH awards and GEO deposits across spatial transcriptomics and spatial proteomics; refreshes the PI map nightly.","NIH RePORTER: live (this page). GEO counts: pending."],
+  ["Chromatin Scout","Watches CUT&RUN and CUT&Tag funding and publications; flags PIs whose deposited data fits the free-reanalysis offer.","RePORTER feed live. Publication watch: pending."],
+  ["Cores Pricer","Pulls rate cards from core-facility pages into the cores map, with per-sample and per-slide pricing history.","Seed list live. Rate scraping: pending."],
+  ["Dataset Auditor","For each scored PI, counts public datasets and rates re-analysis readiness (raw files present, assay fit, metadata quality).","Design only. Needs GEO API pass."],
+  ["Outreach Desk","Joins the CRM to the sent-mail ledger so contacted/replied status is real, and drafts the next-touch brief per PI.","CRM skeleton live with manual status. Ledger import: pending."],
+  ["Thought-Leader Radar","Maps keynote speakers, review editors and core directors at target health systems onto the acquisition strategy.","Design only."],
+];
+document.getElementById("agentcards").innerHTML = AGENTS.map(a=>
+  `<div class="agent-card"><div class="who"><span class="dot"></span><h3 class="serif">${a[0]}</h3></div>
+   <p>${a[1]}</p><span class="badge ${a[2].startsWith("Design")?"b-ph":"b-real"}">${a[2]}</span></div>`).join("");
+</script>
+</body>
+</html>
