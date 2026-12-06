@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="config.js"></script>
+<script src="pubmed.js"></script>
 <style>
 :root{
   --bg:#070d0b; --bg2:#0b1512; --panel:rgba(20,32,28,.72); --panel-solid:#14201c;
@@ -159,6 +161,7 @@ select.status{border-radius:20px;font-size:11px;padding:3px 8px;font-family:var(
 .newsitem{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:10px;color:var(--cream);transition:border-color .2s,transform .2s}
 .newsitem:hover{border-color:var(--line2);transform:translateX(3px)}
 .newsitem .nt{font-size:13.5px;line-height:1.45}
+.pmabs{margin-top:8px;font-size:12.5px;color:var(--mut)}.pmabs summary{cursor:pointer;color:var(--teal);font:11px var(--mono);letter-spacing:.6px;text-transform:uppercase}.pmabs p{margin-top:6px;line-height:1.55;color:var(--cream)}
 .newsitem .nm{color:var(--dim);font:11px var(--mono);margin-top:5px}
 .dsec{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .dsec h4{margin:0 0 8px;font:600 11px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--teal-soft)}
@@ -257,6 +260,7 @@ img.avatar{object-fit:cover;display:block}
   <button data-v="network">Network</button>
   <button data-v="cells">Cells</button>
   <button data-v="news">News</button>
+  <button data-v="pubmed">PubMed</button>
   <button data-v="portals">Portals</button>
 </nav>
 <main>
@@ -377,6 +381,8 @@ img.avatar{object-fit:cover;display:block}
   <div id="newsfeed"></div>
 </div>
 
+<div class="view" id="v-pubmed"></div>
+
 <div class="view" id="v-portals">
   <div class="note">Artemis portals and the public data portals the agents read. Real links; the PI portal is a labeled placeholder pending the rebuild.</div>
   <div class="portalgrid">
@@ -444,6 +450,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   v.classList.remove("active"); void v.offsetWidth; v.classList.add("active");
   if (b.dataset.v === "map"){ if(!mapInit){ initMap(); mapInit = true; } setTimeout(()=>map.invalidateSize(), 60); }
   if (b.dataset.v === "cores"){ if(!coresInit){ initCores(); coresInit = true; } setTimeout(()=>cmap.invalidateSize(), 60); }
+  if (b.dataset.v === "pubmed" && window.PubMedView) window.PubMedView.init();
   if (b.dataset.v === "news" && !newsInit){ newsInit = true; loadNews(); }
   if (b.dataset.v === "network" && !netInit){ netInit = true; runNetworkAgent(); }
   if (b.dataset.v === "cells" && !cellsInit){ cellsInit = true; runCellsAgent(); }
@@ -682,10 +689,10 @@ function pickFrom(table, p){
   return hits.length ? hits : [table[table.length-1][1]];
 }
 async function pubs(term){
-  const es = await (await fetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(term))).json();
+  const es = await (await eufetch(EUTILS+"esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=5&term="+encodeURIComponent(term))).json();
   const ids = (es.esearchresult && es.esearchresult.idlist) || [];
   if (!ids.length) return [];
-  const su = await (await fetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
+  const su = await (await eufetch(EUTILS+"esummary.fcgi?db=pubmed&retmode=json&id="+ids.join(","))).json();
   return ids.map(id=>su.result[id]).filter(Boolean);
 }
 const wait = ms => new Promise(r=>setTimeout(r, ms));
@@ -735,21 +742,21 @@ async function buildDossier(p){
   let ids = [], recs = [];
   try {
     const q1 = a.first ? a.last + " " + a.first + "[fau]" : a.last + "[Author]";
-    let es = await (await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(q1))).json();
+    let es = await (await eufetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(q1))).json();
     ids = (es.esearchresult && es.esearchresult.idlist) || [];
     if (!ids.length && a.first){
-      es = await (await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(a.last + " " + a.init + "[Author]"))).json();
+      es = await (await eufetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&sort=pub+date&retmax=15&term=" + encodeURIComponent(a.last + " " + a.init + "[Author]"))).json();
       ids = (es.esearchresult && es.esearchresult.idlist) || [];
     }
     if (ids.length){
-      const su = await (await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
+      const su = await (await eufetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
       recs = ids.map(id => su.result[id]).filter(Boolean);
     }
   } catch(e){}
   trowDone(rPapers, recs.length ? recs.length + " papers pulled" : "PubMed unreachable");
   let absTxt = "";
   try {
-    if (ids.length) absTxt = await (await fetch(EUTILS + "efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=" + ids.slice(0,6).join(","))).text();
+    if (ids.length) absTxt = await (await eufetch(EUTILS + "efetch.fcgi?db=pubmed&rettype=abstract&retmode=text&id=" + ids.slice(0,6).join(","))).text();
   } catch(e){}
 
   // lab focus: top recurring title terms
@@ -1135,10 +1142,10 @@ async function loadNews(){
   el.innerHTML = '<div class="org" style="padding:10px">Querying PubMed live...</div>';
   try {
     const term = '("spatial transcriptomics"[Title/Abstract] OR "CUT&RUN"[Title/Abstract] OR "CUT&Tag"[Title/Abstract] OR "single-cell multiome"[Title/Abstract] OR "spatial proteomics"[Title/Abstract])';
-    const s = await (await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=18&sort=date&term=" + encodeURIComponent(term))).json();
+    const s = await (await eufetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=18&sort=date&term=" + encodeURIComponent(term))).json();
     const ids = s.esearchresult.idlist;
     if (!ids.length){ el.innerHTML = '<div class="org">No papers returned.</div>'; return; }
-    const m = await (await fetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
+    const m = await (await eufetch("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=" + ids.join(","))).json();
     el.innerHTML = ids.map((id,i)=>{ const r = m.result[id] || {};
       const a = (r.authors && r.authors[0] && r.authors[0].name) || "";
       return `<a class="newsitem rise" style="animation-delay:${i*0.05}s" href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">
@@ -1191,10 +1198,10 @@ function assayGuess(text){
   return hits.length ? hits : [["Unknown assay","triage queue"]];
 }
 async function geoLookup(acc){
-  const es = await (await fetch(EUTILS+"esearch.fcgi?db=gds&retmode=json&term="+encodeURIComponent(acc+"[ACCN]"))).json();
+  const es = await (await eufetch(EUTILS+"esearch.fcgi?db=gds&retmode=json&term="+encodeURIComponent(acc+"[ACCN]"))).json();
   const uid = es.esearchresult && es.esearchresult.idlist && es.esearchresult.idlist[0];
   if (!uid) return null;
-  const sum = await (await fetch(EUTILS+"esummary.fcgi?db=gds&retmode=json&id="+uid)).json();
+  const sum = await (await eufetch(EUTILS+"esummary.fcgi?db=gds&retmode=json&id="+uid)).json();
   return sum.result && sum.result[uid];
 }
 function renderPlan(container, {source, title, meta, files, assays, live}){
@@ -1473,7 +1480,7 @@ async function buildTarget(p){
   async function pubQuery(term){
     for (let a = 0; a < 3; a++){
       try {
-        const ids = await fetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + encodeURIComponent(term)).then(r => r.json());
+        const ids = await eufetch(EUTILS + "esearch.fcgi?db=pubmed&retmode=json&retmax=4&sort=date&term=" + encodeURIComponent(term)).then(r => r.json());
         const idl = ((ids.esearchresult || {}).idlist || []).join(",");
         if (idl) return idl;
       } catch(e){}
@@ -1489,7 +1496,7 @@ async function buildTarget(p){
     if (idl){
       for (let a = 0; a < 3 && !pubs; a++){
         try {
-          const su = await fetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
+          const su = await eufetch(EUTILS + "esummary.fcgi?db=pubmed&retmode=json&id=" + idl).then(r => r.json());
           if (su.result && su.result.uids) pubs = su.result.uids.map(u => { const it = su.result[u]; return '<li><a href="https://pubmed.ncbi.nlm.nih.gov/' + u + '/" target="_blank" rel="noopener">' + it.title + '</a></li>'; }).join("");
         } catch(e){}
         if (!pubs) await new Promise(r => setTimeout(r, 450));
